@@ -262,6 +262,9 @@ class LocalControlAPIServer:
         set_dry_run: Optional[Callable[[bool], None]] = None,
         show_window: Optional[Callable[[], None]] = None,
         mark_deliberate_gesture: Optional[Callable[[], Dict[str, Any]]] = None,
+        get_passive_status: Optional[Callable[[], Dict[str, Any]]] = None,
+        start_passive: Optional[Callable[..., Dict[str, Any]]] = None,
+        stop_passive: Optional[Callable[[], Dict[str, Any]]] = None,
         token: Optional[str] = None,
         token_path: Optional[Path] = None,
     ) -> None:
@@ -279,6 +282,9 @@ class LocalControlAPIServer:
         self._set_dry_run = set_dry_run
         self._show_window = show_window
         self._mark_deliberate_gesture = mark_deliberate_gesture
+        self._get_passive_status = get_passive_status
+        self._start_passive = start_passive
+        self._stop_passive = stop_passive
         self._token: str = token if token is not None else secrets.token_hex(32)
         self._token_path: Path = Path(token_path) if token_path is not None else api_token_path()
         self._server: Optional[ThreadingHTTPServer] = None
@@ -382,6 +388,11 @@ class LocalControlAPIServer:
                             self._send_json(200, {"key": key, "value": val})
                     elif path == "/api/system/vitals":
                         self._send_json(200, parent._get_vitals())
+                    elif path == "/api/passive/status":
+                        if parent._get_passive_status is None:
+                            self._send_json(200, {"active": False})
+                        else:
+                            self._send_json(200, parent._get_passive_status())
                     else:
                         self._send_json(404, {"error": f"Not found: {path}"})
                 except Exception as exc:
@@ -427,6 +438,37 @@ class LocalControlAPIServer:
                             res = parent._mark_deliberate_gesture()
                             status_code = 200 if res.get("ok") else 409
                             self._send_json(status_code, res)
+                    elif path == "/api/passive/start":
+                        if parent._start_passive is None:
+                            self._send_json(501, {"ok": False, "error": "Passive recorder unavailable."})
+                        else:
+                            raw_dir = body.get("out_dir")
+                            if raw_dir is not None:
+                                s_dir = str(raw_dir).strip()
+                                p_dir = Path(s_dir)
+                                if (
+                                    not s_dir
+                                    or p_dir.is_absolute()
+                                    or ".." in p_dir.parts
+                                    or (len(p_dir.parts) < 2)
+                                    or p_dir.parts[0] != "data"
+                                ):
+                                    self._send_json(
+                                        400,
+                                        {"ok": False, "error": "Invalid out_dir: must be a relative path under data/."},
+                                    )
+                                    return
+                            else:
+                                s_dir = None
+                            max_mb = body.get("max_daily_mb")
+                            eff_mb = float(max_mb) if max_mb is not None else None
+                            res = parent._start_passive(s_dir, max_daily_mb=eff_mb)
+                            self._send_json(200, res)
+                    elif path == "/api/passive/stop":
+                        if parent._stop_passive is None:
+                            self._send_json(501, {"ok": False, "error": "Passive recorder unavailable."})
+                        else:
+                            self._send_json(200, parent._stop_passive())
                     else:
                         self._send_json(404, {"error": f"Not found: {path}"})
                 except _PayloadTooLargeError as exc:

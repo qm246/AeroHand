@@ -1353,6 +1353,27 @@ class AeroHandAppDelegate(AppKit.NSObject):
             if self.runtime is not None:
                 self.runtime.collector_clear()
                 self._on_ui_tick_inner(force_control_telemetry=True)
+        elif act == "passive_start":
+            if self.runtime is not None:
+                out_dir = msg.get("out_dir")
+                max_mb = msg.get("max_daily_mb")
+                self.runtime.passive_start(
+                    out_dir=str(out_dir) if out_dir else None,
+                    max_daily_mb=float(max_mb) if max_mb is not None else None,
+                )
+                self._on_ui_tick_inner(force_control_telemetry=True)
+        elif act == "passive_stop":
+            if self.runtime is not None:
+                self.runtime.passive_stop()
+                self._on_ui_tick_inner(force_control_telemetry=True)
+        elif act == "passive_mark":
+            if self.runtime is not None:
+                self.runtime.mark_deliberate_gesture()
+                self._on_ui_tick_inner(force_control_telemetry=True)
+        elif act == "passive_select_dir":
+            if self.runtime is not None and msg.get("out_dir"):
+                self.runtime.passive_select_dir(str(msg["out_dir"]))
+                self._on_ui_tick_inner(force_control_telemetry=True)
         elif act == "classifier_rearm":
             if self.runtime is not None:
                 self.runtime.rearm_classifier()
@@ -1445,6 +1466,8 @@ class AeroHandAppDelegate(AppKit.NSObject):
             if btn is not None:
                 if snap.paused:
                     btn.setTitle_("⏸ AeroHand")
+                elif bool((snap.passive or {}).get("active", False)):
+                    btn.setTitle_("● REC AeroHand")
                 elif snap.dictation.get("recording"):
                     btn.setTitle_("🎙 AeroHand")
                 elif snap.guard_reason:
@@ -1569,6 +1592,7 @@ class AeroHandAppDelegate(AppKit.NSObject):
                 "timing": snap.timing,
                 "vitals": snap.vitals,
                 "collector": snap.collector,
+                "passive": snap.passive,
                 "calibration": snap.calibration,
                 "practice": snap.practice,
                 "error": snap.error,

@@ -5,13 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>AeroHand Overlay</title>
 <style>
+  :root {
+    --ov-surface: rgba(10, 15, 28, 0.90);
+    --ov-border: rgba(148, 163, 184, 0.22);
+    --ov-text: #f8fafc;
+    --ov-muted: #cbd5e1;
+    --ov-teal: #2dd4bf;
+    --ov-blue: #60a5fa;
+    --ov-green: #34d399;
+    --ov-amber: #fbbf24;
+    --ov-rose: #fb7185;
+    --ov-purple: #c084fc;
+    --ov-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   html, body {
     width: 100vw; height: 100vh; overflow: hidden;
     background: transparent !important;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
-    color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    color: var(--ov-text);
     pointer-events: none;
+    -webkit-font-smoothing: antialiased;
   }
 
   /* 1. Window Tile Frosted Glass Ghost Preview */
@@ -238,7 +252,15 @@
   }
   .cg-hand-ok { color: #6ee7b7; }
   .cg-hand-miss { color: #fbbf24; font-weight: 700; }
-  .cg-next { color: #94a3b8; font-weight: 500; }
+  .cg-next { color: #cbd5e1; font-weight: 500; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 </head>
 <body>

@@ -1,0 +1,16 @@
+[package]
+name = "aerohand-launcher"
+version = "0.5.3"
+edition = "2021"
+license = "Apache-2.0"
+description = "Native macOS Mach-O launcher and zero-overhead local CLI helper for AeroHand"
+
+[features]
+default = []
+embed-python = []
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "symbols"

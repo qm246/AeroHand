@@ -15,6 +15,7 @@ Architecture:
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "src"))
+from aerohand import __version__ as AEROHAND_VERSION  # noqa: E402
 
 
 def generate_icon_png(out_png: Path, size: int = 1024) -> None:
@@ -122,12 +125,49 @@ def build_icns(base_png: Path, out_icns: Path) -> None:
         subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(out_icns)], check=True)
 
 
-def compile_embedded_launcher(out_binary: Path, repo_root: Path) -> None:
+def compile_embedded_launcher(
+    out_binary: Path,
+    repo_root: Path,
+    *,
+    prefer_rust: bool = True,
+) -> str:
     venv_python = repo_root / ".venv" / "bin" / "python"
     base_prefix = Path(sys.base_prefix)
     include_dir = Path(sysconfig.get_path("include"))
     lib_dir = Path(sysconfig.get_config_var("LIBDIR"))
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
+
+    rust_crate = repo_root / "native" / "aerohand-launcher"
+    cargo_bin = shutil.which("cargo")
+    if prefer_rust and cargo_bin and (rust_crate / "Cargo.toml").is_file():
+        env = os.environ.copy()
+        env.update(
+            {
+                "AEROHAND_REPO_ROOT": str(repo_root),
+                "AEROHAND_VENV_PYTHON": str(venv_python),
+                "AEROHAND_PYTHON_HOME": str(base_prefix),
+                "AEROHAND_PYTHON_INCLUDE": str(include_dir),
+                "AEROHAND_PYTHON_LIBDIR": str(lib_dir),
+                "AEROHAND_PYTHON_VER": py_ver,
+            }
+        )
+        subprocess.run(
+            [
+                cargo_bin,
+                "build",
+                "--release",
+                "--features",
+                "embed-python",
+                "--manifest-path",
+                str(rust_crate / "Cargo.toml"),
+            ],
+            env=env,
+            check=True,
+        )
+        built_bin = rust_crate / "target" / "release" / "aerohand-launcher"
+        shutil.copy2(built_bin, out_binary)
+        out_binary.chmod(0o755)
+        return "rust"
 
     c_source = f"""
 #define PY_SSIZE_T_CLEAN
@@ -185,10 +225,11 @@ fail:
         ]
         subprocess.run(cmd, check=True)
     out_binary.chmod(0o755)
+    return "c"
 
 
 def write_info_plist(plist_path: Path) -> None:
-    plist = """<?xml version="1.0" encoding="UTF-8"?>
+    plist = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -209,9 +250,9 @@ def write_info_plist(plist_path: Path) -> None:
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.2.0</string>
+    <string>{AEROHAND_VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>5</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -243,7 +284,7 @@ def write_info_plist(plist_path: Path) -> None:
     plist_path.write_text(plist, encoding="utf-8")
 
 
-def build_app(out_app: Path) -> Path:
+def build_app(out_app: Path, *, prefer_rust: bool = True) -> tuple[Path, str]:
     if out_app.exists():
         shutil.rmtree(out_app)
     macos_dir = out_app / "Contents" / "MacOS"
@@ -255,10 +296,10 @@ def build_app(out_app: Path) -> Path:
     generate_icon_png(icon_png, size=1024)
     build_icns(icon_png, res_dir / "AppIcon.icns")
     write_info_plist(out_app / "Contents" / "Info.plist")
-    compile_embedded_launcher(macos_dir / "AeroHand", REPO_ROOT)
+    backend = compile_embedded_launcher(macos_dir / "AeroHand", REPO_ROOT, prefer_rust=prefer_rust)
 
     subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(out_app)], check=True)
-    return out_app
+    return out_app, backend
 
 
 def main() -> None:
@@ -269,9 +310,15 @@ def main() -> None:
         default=str(Path.home() / "Desktop" / "AeroHand.app"),
         help="Destination .app bundle path",
     )
+    parser.add_argument(
+        "--backend",
+        choices=("rust", "c"),
+        default="rust",
+        help="Native Mach-O launcher backend (default: rust, falls back to c if cargo unavailable)",
+    )
     args = parser.parse_args()
-    app_path = build_app(Path(args.out))
-    print(f"[AeroHand] Built macOS app bundle -> {app_path}")
+    app_path, backend = build_app(Path(args.out), prefer_rust=(args.backend == "rust"))
+    print(f"[AeroHand] Built macOS app bundle ({backend} launcher, v{AEROHAND_VERSION}) -> {app_path}")
 
 
 if __name__ == "__main__":

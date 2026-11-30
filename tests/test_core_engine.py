@@ -8069,3 +8069,162 @@ def test_collector_p0_copy_38px_and_tip_pinch_guided_variants():
     ):
         matching = [s for s in steps if s.pose == pose]
         assert len(matching) >= 2, f"Missing classic tip/MCP guided variant for {pose.value}"
+
+
+def test_runtime_one_click_passive_recording_lifecycle_and_cumulative_hours(tmp_path: Path):
+    """One-click passive_start / passive_stop forces dry_run, flushes chunks, restores dry_run,
+    and reports exact live + cumulative on-disk hand_present_idle_hours without double-counting."""
+    from aerohand.runtime import AeroHandRuntime
+
+    cfg = load_config()
+    cfg["api"]["enabled"] = False
+    cfg["collector"]["negatives_dir"] = str(tmp_path / "neg")
+    cfg["collector"]["recall_dir"] = str(tmp_path / "recall")
+    rt = AeroHandRuntime(cfg, dry_run=False, collect_dir=tmp_path / "sessions")
+    pdir = tmp_path / "passive_dev"
+
+    # 1. Select dir & start passive recording -> dry_run forced True & refuses live switch
+    st_start = rt.passive_start(out_dir=pdir, max_daily_mb=128.0)
+    assert st_start["ok"] is True
+    assert st_start["active"] is True
+    assert rt.dry_run is True
+    assert rt.set_dry_run(False) is False
+    assert rt.get_snapshot().passive["active"] is True
+
+    # 2. Feed 30 frames (1.0 s at 30 fps) and mark one deliberate gesture
+    h = _make_open_hand()
+    for i in range(30):
+        ts = 10_000 + i * 33
+        rt._last_camera_ts_ms = ts
+        rt.passive_recorder.add_frame([HandInput("Right", h, h, 0.98, ts)], ts)
+    st_mid = rt.passive_status()
+    assert st_mid["session_idle_hours"] > 0.0
+    assert st_mid["total_dir_idle_hours"] == pytest.approx(st_mid["session_idle_hours"], abs=1e-6)
+
+    mark = rt.mark_deliberate_gesture(10_500)
+    assert mark["ok"] is True
+    assert rt.get_snapshot().passive["deliberate_marks_count"] == 1
+
+    # 3. Stop passive -> flushes chunk to disk, restores dry_run=False, preserves cumulative hours
+    st_stop = rt.passive_stop()
+    assert st_stop["ok"] is True
+    assert st_stop["active"] is False
+    assert rt.dry_run is False
+    assert len(list(pdir.glob("aerohand_passive_*.json"))) == 1
+
+    # 4. Second session on same dir sees prior saved chunks without double counting
+    rt.passive_start(out_dir=pdir)
+    for i in range(60):
+        ts = 50_000 + i * 33
+        rt.passive_recorder.add_frame([HandInput("Right", h, h, 0.98, ts)], ts)
+    st_sess2 = rt.passive_status()
+    assert st_sess2["saved_dir_chunks"] >= 1
+    assert st_sess2["total_dir_idle_hours"] == pytest.approx(
+        st_sess2["saved_dir_idle_hours"] + st_sess2["session_idle_hours"], abs=1e-5
+    )
+    rt.passive_stop()
+
+
+def test_control_api_passive_endpoints_and_path_validation(tmp_path: Path):
+    """HTTP API `/api/passive/{status,start,stop,mark}` enforces auth and safe `data/` subpaths."""
+    import json as _json
+    import urllib.error
+    import urllib.request
+
+    from aerohand.platform.control_api import LocalControlAPIServer
+
+    state = {"active": False, "dir": "data/passive_dev", "marks": 0}
+
+    def _start(out_dir=None, max_daily_mb=None):
+        state["active"] = True
+        if out_dir:
+            state["dir"] = out_dir
+        return {"ok": True, "active": True, "rel_dir": state["dir"], "max_daily_mb": max_daily_mb or 256.0}
+
+    def _stop():
+        state["active"] = False
+        return {"ok": True, "active": False, "rel_dir": state["dir"]}
+
+    def _mark():
+        if not state["active"]:
+            return {"ok": False, "error": "Passive recording is not active."}
+        state["marks"] += 1
+        return {"ok": True, "marks_count": state["marks"]}
+
+    srv = LocalControlAPIServer(
+        port=0,
+        get_status=lambda: {"ok": True, "tracking": True, "passive": dict(state)},
+        get_vitals=lambda: {},
+        get_config=lambda: load_config(),
+        apply_config=lambda _c: None,
+        set_tracking_enabled=lambda en: en,
+        trigger_recenter=lambda: None,
+        mark_deliberate_gesture=_mark,
+        get_passive_status=lambda: dict(state),
+        start_passive=_start,
+        stop_passive=_stop,
+        token="test-tok-passive",
+        token_path=tmp_path / "tok",
+    )
+    assert srv.start() is True
+    try:
+        base = f"http://127.0.0.1:{srv.bound_port}"
+
+        def _req(method: str, path: str, body=None):
+            data = _json.dumps(body).encode("utf-8") if body is not None else None
+            hdrs = {"X-AeroHand-Token": "test-tok-passive"}
+            if data is not None:
+                hdrs["Content-Type"] = "application/json"
+            r = urllib.request.Request(base + path, data=data, headers=hdrs, method=method)
+            with urllib.request.urlopen(r, timeout=3) as resp:
+                return resp.status, _json.loads(resp.read().decode("utf-8"))
+
+        # Reject path traversal and absolute paths
+        for bad_dir in ("../etc", "/tmp/evil", "outside/passive"):
+            with pytest.raises(urllib.error.HTTPError) as ei:
+                _req("POST", "/api/passive/start", {"out_dir": bad_dir})
+            assert ei.value.code == 400
+
+        # Valid lifecycle
+        code, res = _req("POST", "/api/passive/start", {"out_dir": "data/passive_dev"})
+        assert code == 200 and res["active"] is True
+        code, st = _req("GET", "/api/passive/status")
+        assert code == 200 and st["active"] is True
+        code, mk = _req("POST", "/api/passive/mark", {})
+        assert code == 200 and mk["marks_count"] == 1
+        code, stp = _req("POST", "/api/passive/stop", {})
+        assert code == 200 and stp["active"] is False
+    finally:
+        srv.stop()
+
+
+def test_ui_control_center_pro_max_accessibility_and_passive_controls():
+    """Verify UI/UX Pro Max design standards (focus-visible, reduced-motion, zero structural emojis,
+    semantic controls, and one-click Passive Recording Studio controls) on Control Center & Overlay."""
+    web_dir = Path(__file__).resolve().parent.parent / "src" / "aerohand" / "ui" / "web"
+    cc_html = (web_dir / "control_center.html").read_text(encoding="utf-8")
+    ov_html = (web_dir / "overlay.html").read_text(encoding="utf-8")
+
+    # Reduced motion & visible keyboard focus rings
+    assert "prefers-reduced-motion: reduce" in cc_html
+    assert "prefers-reduced-motion: reduce" in ov_html
+    assert ":focus-visible" in cc_html
+    assert 'role="tablist"' in cc_html
+    assert '<button type="button" class="preset-card"' in cc_html
+    assert 'aria-hidden="true"' in cc_html
+
+    # Zero structural emoji icons in Control Center HTML
+    for bad_emoji in ("🚫", "👆", "🎙", "🎬", "🎯", "💾", "🗑", "📋", "🇻🇳", "🇺🇸", "🔊", "🎡", "🪟", "🖥️"):
+        assert bad_emoji not in cc_html, f"Found structural emoji {bad_emoji!r} in control_center.html"
+
+    # One-click Passive Recording Studio controls present
+    for elem_id in (
+        "passive-studio-card",
+        "dash-passive-strip",
+        "p2-folder-sel",
+        "btn-p2-toggle",
+        "btn-p2-mark",
+        "p2-val-total",
+        "p2-prog-fill",
+    ):
+        assert f'id="{elem_id}"' in cc_html, f"Missing passive UI element #{elem_id}"

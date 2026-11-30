@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import threading
 import time
 from copy import deepcopy
@@ -111,6 +112,7 @@ class RuntimeSnapshot:
     timing: Dict[str, float] = field(default_factory=dict)
     vitals: Dict[str, Any] = field(default_factory=dict)
     collector: Dict[str, Any] = field(default_factory=dict)
+    passive: Dict[str, Any] = field(default_factory=dict)
     calibration: Dict[str, Any] = field(default_factory=dict)
     practice: Dict[str, bool] = field(default_factory=dict)
     click_event_seq: int = 0
@@ -267,6 +269,14 @@ class AeroHandRuntime:
         recall_raw = str(col_cfg.get("recall_dir", "data/recall"))
         self.recall_dir: Path = Path(recall_raw) if Path(recall_raw).is_absolute() else (repo_root() / recall_raw)
         self._cued_saved_dry_run: Optional[bool] = None
+        self._passive_saved_dry_run: Optional[bool] = None
+        self._passive_lock = threading.Lock()
+        self._passive_default_dir: Path = (
+            self._passive_record_dir if self._passive_record_dir is not None else (repo_root() / "data" / "passive_dev")
+        )
+        self._passive_selected_dir: Path = self._passive_default_dir
+        self._passive_max_daily_mb: float = max(16.0, float(passive_max_daily_mb))
+        self._passive_dir_cache: Optional[Tuple[str, float, float, int, float]] = None
         self.negative_window_s: float = max(0.5, min(10.0, float(col_cfg.get("negative_window_s", 3.0))))
         self.frame_ring: FrameRingBuffer = FrameRingBuffer(max_frames=100)
         self._negatives_saved_count: int = 0
@@ -306,7 +316,7 @@ class AeroHandRuntime:
         self._classifier_swap_thread: Optional[threading.Thread] = None
         self._pending_cfg: Optional[Tuple[Dict[str, Any], bool]] = None
         self._snapshot_lock = threading.Lock()
-        self._snapshot = RuntimeSnapshot(dry_run=self.dry_run)
+        self._snapshot = RuntimeSnapshot(dry_run=self.dry_run, passive=self.passive_status())
 
         self._paused: bool = False
         self._drag_started_ms: Optional[float] = None
@@ -889,16 +899,223 @@ class AeroHandRuntime:
         return self._sync_collector_snapshot()
 
     def mark_deliberate_gesture(self, timestamp_ms: Optional[int] = None, *, note: str = "") -> Dict[str, Any]:
-        """Mark a deliberate gesture during `--passive-record` (+/-1.5s excluded from idle exposure; NEVER for FT)."""
-        if self.passive_recorder is None:
-            return {"ok": False, "error": "Passive recording is not active."}
-        ts = int(timestamp_ms) if timestamp_ms is not None else int(self._last_camera_ts_ms)
-        res = self.passive_recorder.mark_deliberate_gesture(ts, note=note)
+        """Mark a deliberate gesture during passive recording (+/-1.5s excluded from idle exposure; NEVER for FT)."""
+        with self._passive_lock:
+            pr = self.passive_recorder
+            if pr is None:
+                return {"ok": False, "error": "Passive recording is not active."}
+            ts = int(timestamp_ms) if timestamp_ms is not None else int(self._last_camera_ts_ms)
+            res = pr.mark_deliberate_gesture(ts, note=note)
         self._last_action_text = f"Marked deliberate gesture (#{res['marks_count']})"
         logger.info(
             f"[PASSIVE] Marked deliberate gesture #{res['marks_count']} at t={ts}ms (+/-1.5s excluded)."
         )
+        self._sync_passive_snapshot()
         return res
+
+    @staticmethod
+    def _scan_passive_dir_summary(
+        out_dir: Path,
+        *,
+        exclude_paths: Optional[Sequence[Path]] = None,
+    ) -> Tuple[float, int, float]:
+        """Fast read-only header scan of saved passive chunks -> (idle_hours, chunk_count, today_mb)."""
+        if not out_dir.is_dir():
+            return (0.0, 0, 0.0)
+        excluded = {p.resolve() for p in (exclude_paths or ())}
+        today_str = time.strftime("%Y%m%d", time.localtime())
+        idle_h = 0.0
+        chunk_count = 0
+        today_bytes = 0
+        pat = re.compile(rb'"hand_present_idle_hours"\s*:\s*([0-9.eE+-]+)')
+        for fp in out_dir.glob("aerohand_passive_*.json"):
+            if not fp.is_file():
+                continue
+            try:
+                st = fp.stat()
+            except OSError:
+                continue
+            if time.strftime("%Y%m%d", time.localtime(st.st_mtime)) == today_str:
+                today_bytes += int(st.st_size)
+            try:
+                resolved = fp.resolve()
+            except OSError:
+                resolved = fp
+            if resolved in excluded:
+                continue
+            chunk_count += 1
+            try:
+                with open(fp, "rb") as f:
+                    head = f.read(2048)
+                m = pat.search(head)
+                if m:
+                    idle_h += max(0.0, float(m.group(1)))
+            except (OSError, ValueError):
+                continue
+        return (round(idle_h, 6), chunk_count, round(today_bytes / (1024.0 * 1024.0), 2))
+
+    def _resolve_passive_dir(self, out_dir: Optional[str | Path]) -> Path:
+        if out_dir is None or not str(out_dir).strip():
+            return self._passive_selected_dir
+        raw = str(out_dir).strip()
+        p = Path(raw)
+        if not p.is_absolute():
+            p = repo_root() / p
+        return p
+
+    def passive_select_dir(self, out_dir: str | Path) -> Dict[str, Any]:
+        """Select target passive recording folder (e.g. `data/passive_dev` or `data/passive_heldout`)."""
+        with self._passive_lock:
+            if self.passive_recorder is not None:
+                return self.passive_status()
+            self._passive_selected_dir = self._resolve_passive_dir(out_dir)
+            self._passive_dir_cache = None
+        return self._sync_passive_snapshot()
+
+    def passive_status(self) -> Dict[str, Any]:
+        """Return live + cumulative on-disk passive recording telemetry for UI & HTTP API."""
+        with self._passive_lock:
+            pr = self.passive_recorder
+            target_dir = pr.out_dir if pr is not None else self._passive_selected_dir
+            max_mb = self._passive_max_daily_mb
+            pr_status = pr.status() if pr is not None else None
+            written_paths = list(pr._written_files) if pr is not None else []
+
+        now_wall = time.monotonic()
+        dir_key = f"{target_dir}|{len(written_paths)}"
+        cache = self._passive_dir_cache
+        if cache is not None and cache[0] == dir_key and (now_wall - cache[1]) < 5.0:
+            saved_h, saved_chunks, today_mb = cache[2], cache[3], cache[4]
+        else:
+            saved_h, saved_chunks, today_mb = self._scan_passive_dir_summary(
+                target_dir, exclude_paths=written_paths
+            )
+            self._passive_dir_cache = (dir_key, now_wall, saved_h, saved_chunks, today_mb)
+
+        try:
+            rel_dir = str(target_dir.resolve().relative_to(repo_root().resolve()))
+        except Exception:
+            rel_dir = str(target_dir)
+
+        if pr_status is not None:
+            session_h = float(pr_status.get("hand_present_idle_hours", 0.0))
+            return {
+                "active": bool(pr_status.get("active", True)),
+                "out_dir": str(target_dir),
+                "rel_dir": rel_dir,
+                "chunks_written": int(pr_status.get("chunks_written", 0)),
+                "buffered_samples": int(pr_status.get("buffered_samples", 0)),
+                "total_samples_written": int(pr_status.get("total_samples_written", 0)),
+                "deliberate_marks_count": int(pr_status.get("deliberate_marks_count", 0)),
+                "session_idle_hours": round(session_h, 6),
+                "saved_dir_idle_hours": round(saved_h, 6),
+                "total_dir_idle_hours": round(saved_h + session_h, 6),
+                "saved_dir_chunks": int(saved_chunks + int(pr_status.get("chunks_written", 0))),
+                "daily_mb_used": today_mb,
+                "max_daily_mb": float(pr_status.get("max_daily_mb", max_mb)),
+                "cap_reached": bool(pr_status.get("cap_reached", False)),
+                "locked_dry_run": True,
+            }
+        return {
+            "active": False,
+            "out_dir": str(target_dir),
+            "rel_dir": rel_dir,
+            "chunks_written": 0,
+            "buffered_samples": 0,
+            "total_samples_written": 0,
+            "deliberate_marks_count": 0,
+            "session_idle_hours": 0.0,
+            "saved_dir_idle_hours": round(saved_h, 6),
+            "total_dir_idle_hours": round(saved_h, 6),
+            "saved_dir_chunks": int(saved_chunks),
+            "daily_mb_used": today_mb,
+            "max_daily_mb": float(max_mb),
+            "cap_reached": today_mb >= max_mb,
+            "locked_dry_run": False,
+        }
+
+    def _sync_passive_snapshot(self) -> Dict[str, Any]:
+        status = self.passive_status()
+        with self._snapshot_lock:
+            self._snapshot.passive = status
+            self._snapshot.dry_run = bool(self.dry_run)
+            self._snapshot.last_action = self._last_action_text
+        return status
+
+    def passive_start(
+        self,
+        out_dir: Optional[str | Path] = None,
+        *,
+        max_daily_mb: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Start chunked dry-run passive negative recording from UI or HTTP API (forces dry_run=True)."""
+        with self._passive_lock:
+            if self.passive_recorder is not None:
+                st = self.passive_status()
+                st["ok"] = True
+                st["already_active"] = True
+                return st
+            target_dir = self._resolve_passive_dir(out_dir)
+            self._passive_selected_dir = target_dir
+            eff_mb = max(16.0, float(max_daily_mb)) if max_daily_mb is not None else self._passive_max_daily_mb
+            self._passive_max_daily_mb = eff_mb
+
+        # Stop conflicting collector capture modes cleanly before locking dry_run
+        if self.collector.is_cued_active:
+            self.collector_stop_cued()
+        if self.collector.is_guided_active:
+            self.collector.stop_guided()
+        if self.collector.is_recording:
+            self.collector.set_recording(False)
+        if self.dictation.is_recording:
+            self.dictation.cancel(reason="passive_recording")
+
+        if self._passive_saved_dry_run is None:
+            self._passive_saved_dry_run = bool(self.dry_run)
+        self.set_dry_run(True)
+
+        with self._passive_lock:
+            self.passive_recorder = PassiveIdleRecorder(
+                target_dir,
+                session_meta=self.collector.session_meta,
+                default_subject=self.collector_subject,
+                max_daily_mb=eff_mb,
+            )
+            self._passive_dir_cache = None
+
+        self._last_action_text = f"Passive recording ON ({target_dir.name} • Dry-Run)"
+        logger.info(f"[PASSIVE] Started passive negative recording -> {target_dir} (cap={eff_mb:.0f} MB/day)")
+        st = self._sync_passive_snapshot()
+        st["ok"] = True
+        return st
+
+    def passive_stop(self) -> Dict[str, Any]:
+        """Stop active passive recording, flush final chunk, and restore pre-passive dry_run state."""
+        summary: Optional[Dict[str, Any]] = None
+        with self._passive_lock:
+            pr = self.passive_recorder
+            self.passive_recorder = None
+            self._passive_dir_cache = None
+        if pr is not None:
+            try:
+                summary = pr.close()
+                logger.info(
+                    f"[PASSIVE] Stopped passive recording: chunks={summary['chunks_written']} "
+                    f"idle_h={summary['hand_present_idle_hours']:.4f}h marks={summary['deliberate_marks_count']} "
+                    f"out={summary['out_dir']}"
+                )
+            except Exception as exc:
+                logger.warning(f"[PASSIVE] Error closing passive recorder: {exc}")
+        if self._passive_saved_dry_run is not None and self._passive_record_dir is None:
+            prev = self._passive_saved_dry_run
+            self._passive_saved_dry_run = None
+            self.set_dry_run(prev)
+        self._last_action_text = "Passive recording stopped & saved"
+        st = self._sync_passive_snapshot()
+        st["ok"] = True
+        if summary is not None:
+            st["summary"] = summary
+        return st
 
     def mark_last_trigger_not_intended(self, out_dir: Optional[str | Path] = None) -> Dict[str, Any]:
         """Save +/- 1.5s of landmark ring buffer around the last false trigger as an `idle` hard-negative."""
@@ -1035,9 +1252,12 @@ class AeroHandRuntime:
             except Exception:
                 pass
         self._restore_cued_dry_run()
-        if self.passive_recorder is not None:
+        with self._passive_lock:
+            pr_stop = self.passive_recorder
+            self.passive_recorder = None
+        if pr_stop is not None:
             try:
-                summary = self.passive_recorder.close()
+                summary = pr_stop.close()
                 logger.info(
                     f"[PASSIVE] Closed recorder: chunks={summary['chunks_written']} "
                     f"idle_h={summary['hand_present_idle_hours']:.4f}h marks={summary['deliberate_marks_count']}"
@@ -1075,6 +1295,7 @@ class AeroHandRuntime:
                 "pose": s.active_pose or s.pose,
                 "language": (self.base_config.get("ui") or {}).get("language", "vi"),
                 "dictation_active": bool(s.dictation.get("recording", False)),
+                "passive": self.passive_status(),
             }
 
         def _get_vitals() -> Dict[str, Any]:
@@ -1106,6 +1327,9 @@ class AeroHandRuntime:
             set_dry_run=self.set_dry_run,
             show_window=self._on_show_window,
             mark_deliberate_gesture=self.mark_deliberate_gesture,
+            get_passive_status=self.passive_status,
+            start_passive=self.passive_start,
+            stop_passive=self.passive_stop,
         )
         self._api_server.start()
 
@@ -1787,8 +2011,10 @@ class AeroHandRuntime:
                     )
                 primary = self._select_primary_hand(outputs)
                 self._record_collector_frame(hands, primary, cf.timestamp_ms)
-                if self.passive_recorder is not None:
-                    self.passive_recorder.add_frame(hands, int(cf.timestamp_ms))
+                with self._passive_lock:
+                    pr_live = self.passive_recorder
+                if pr_live is not None:
+                    pr_live.add_frame(hands, int(cf.timestamp_ms))
                 if self.calibration.state == "running":
                     cal_hand = next(
                         (h for h in hands if primary is not None and h.handedness == primary.hand),
@@ -1946,6 +2172,7 @@ class AeroHandRuntime:
                     timing=timing.to_dict(),
                     vitals=self.vitals_mon.read().to_dict(),
                     collector=self.collector_status(),
+                    passive=self.passive_status(),
                     calibration=self.calibration.status(),
                     practice=dict(self._practice),
                     click_event_seq=self._click_seq,
@@ -2000,9 +2227,12 @@ class AeroHandRuntime:
                 except Exception:
                     pass
             self._restore_cued_dry_run()
-            if self.passive_recorder is not None:
+            with self._passive_lock:
+                pr_fin = self.passive_recorder
+                self.passive_recorder = None
+            if pr_fin is not None:
                 try:
-                    summary = self.passive_recorder.close()
+                    summary = pr_fin.close()
                     logger.info(
                         f"[PASSIVE] Saved {summary['chunks_written']} chunk(s) to {summary['out_dir']} | "
                         f"hand_present_idle_hours={summary['hand_present_idle_hours']:.4f}h | "

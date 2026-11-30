@@ -6,284 +6,533 @@
 <title>AeroHand Control Center</title>
 <style>
   :root {
-    --bg: #0a0f1a;
-    --sidebar: rgba(15, 22, 36, 0.88);
-    --card: rgba(255, 255, 255, 0.042);
-    --card-hover: rgba(255, 255, 255, 0.068);
-    --border: rgba(255, 255, 255, 0.09);
-    --text: #f1f5f9;
-    --muted: #94a3b8;
+    color-scheme: dark;
+    /* Semantic Color Tokens (Dark Spatial macOS Utility — WCAG AA >= 4.5:1) */
+    --bg-base: #070b14;
+    --surface-sidebar: rgba(11, 17, 30, 0.94);
+    --surface-card: rgba(18, 26, 43, 0.72);
+    --surface-card-hover: rgba(24, 35, 56, 0.84);
+    --surface-inset: rgba(7, 11, 20, 0.72);
+    --surface-control: rgba(255, 255, 255, 0.06);
+    --surface-control-hover: rgba(255, 255, 255, 0.11);
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.26);
+
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+
     --teal: #2dd4bf;
+    --teal-strong: #14b8a6;
     --blue: #60a5fa;
     --green: #34d399;
     --amber: #fbbf24;
     --rose: #fb7185;
     --purple: #c084fc;
+    --focus-ring: #5eead4;
+
+    /* Legacy token aliases for inline dynamic styles */
+    --bg: var(--bg-base);
+    --card: var(--surface-card);
+    --border: var(--border-subtle);
+    --text: var(--text-primary);
+    --muted: var(--text-muted);
+
+    /* Spacing & Radius Scale (4/8px rhythm) */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 20px;
+    --sp-6: 24px;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-pill: 999px;
+
+    /* Shared Motion Tokens */
+    --dur-fast: 110ms;
+    --dur-med: 180ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     height: 100%; width: 100%; overflow: hidden;
-    background: radial-gradient(circle at 12% 0%, rgba(45,212,191,0.13), transparent 45%),
-                radial-gradient(circle at 90% 100%, rgba(96,165,250,0.13), transparent 45%),
-                var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
-    font-size: 13px; line-height: 1.45;
+    background:
+      radial-gradient(ellipse 60% 45% at 10% 0%, rgba(45, 212, 191, 0.11), transparent 55%),
+      radial-gradient(ellipse 55% 45% at 92% 100%, rgba(96, 165, 250, 0.10), transparent 55%),
+      var(--bg-base);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  .shell { display: grid; grid-template-columns: 214px 1fr; height: 100vh; }
+
+  /* Consistent WCAG 2.2 visible focus rings */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Consistent 1.75px SVG Icon System */
+  .ico {
+    width: 15px; height: 15px; flex-shrink: 0;
+    display: inline-block; vertical-align: -2px;
+  }
+  .ico-sm { width: 13px; height: 13px; }
+  .ico-lg { width: 18px; height: 18px; }
+
+  .shell { display: grid; grid-template-columns: 224px 1fr; height: 100vh; }
 
   /* Sidebar */
   .sidebar {
-    background: var(--sidebar);
-    border-right: 1px solid var(--border);
-    padding: 36px 12px 14px;
-    display: flex; flex-direction: column; gap: 4px;
+    background: var(--surface-sidebar);
+    border-right: 1px solid var(--border-subtle);
+    padding: 36px var(--sp-3) var(--sp-4);
+    display: flex; flex-direction: column; gap: var(--sp-1);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
   }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 14px; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .brand {
+    display: flex; align-items: center; gap: 11px;
+    padding: 4px 10px 16px;
+    cursor: grab; user-select: none; -webkit-user-select: none;
+  }
   .brand:active { cursor: grabbing; }
   .brand-logo {
-    width: 32px; height: 32px; border-radius: 9px;
-    background: linear-gradient(135deg, #0ea5e9, #2dd4bf);
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #0ea5e9, #14b8a6);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 16px; color: #04131c;
-    box-shadow: 0 4px 14px rgba(45,212,191,0.35);
+    color: #03151e;
+    box-shadow: 0 4px 16px rgba(20, 184, 166, 0.30), inset 0 1px 0 rgba(255,255,255,0.35);
+    flex-shrink: 0;
   }
-  .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
-  .brand small { font-size: 11px; color: var(--muted); display: block; }
+  .brand-logo svg { width: 18px; height: 18px; }
+  .brand h1 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.25px; line-height: 1.2; }
+  .brand small { font-size: 11.5px; color: var(--text-muted); display: block; font-variant-numeric: tabular-nums; }
 
+  .nav-list { display: flex; flex-direction: column; gap: 3px; }
   .nav-btn {
     display: flex; align-items: center; gap: 10px;
-    width: 100%; padding: 9px 11px; border-radius: 10px;
+    width: 100%; min-height: 36px; padding: 8px 11px; border-radius: 10px;
     border: 1px solid transparent; background: transparent;
-    color: var(--muted); font-size: 13px; font-weight: 500;
-    cursor: pointer; text-align: left; transition: all 120ms ease;
+    color: var(--text-muted); font-size: 13px; font-weight: 500;
+    cursor: pointer; text-align: left;
+    transition: background var(--dur-fast) var(--ease-out),
+                color var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out),
+                transform var(--dur-fast) var(--ease-out);
   }
-  .nav-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-btn:hover { background: rgba(255, 255, 255, 0.055); color: var(--text-primary); }
+  .nav-btn:active { transform: scale(0.985); }
   .nav-btn.active {
-    background: linear-gradient(90deg, rgba(45,212,191,0.16), rgba(96,165,250,0.08));
-    border-color: rgba(45,212,191,0.30); color: #f8fafc; font-weight: 600;
+    background: linear-gradient(90deg, rgba(45, 212, 191, 0.16), rgba(96, 165, 250, 0.07));
+    border-color: rgba(45, 212, 191, 0.32);
+    color: var(--text-primary); font-weight: 600;
   }
-  .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.85; }
+  .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.82; }
   .nav-btn.active svg { color: var(--teal); opacity: 1; }
+  .nav-rec-badge {
+    margin-left: auto; display: none; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: var(--r-pill);
+    background: rgba(251, 113, 133, 0.20); border: 1px solid rgba(251, 113, 133, 0.45);
+    color: #fda4af; font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+  }
+  .nav-rec-badge.visible { display: inline-flex; }
+  .nav-rec-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--rose);
+    animation: recPulse 1.2s ease-in-out infinite;
+  }
 
   .sidebar-footer {
-    margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 8px;
+    margin-top: auto; padding-top: var(--sp-3);
+    border-top: 1px solid var(--border-subtle);
+    display: flex; flex-direction: column; gap: var(--sp-2);
   }
   .lang-switch {
     display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-    padding: 3px; border-radius: 9px; background: rgba(255,255,255,0.05);
+    padding: 3px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-subtle);
   }
   .lang-btn {
-    border: 0; border-radius: 7px; padding: 5px 6px;
-    background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    border: 0; border-radius: 7px; min-height: 28px; padding: 4px 6px;
+    background: transparent; color: var(--text-muted);
+    font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
   }
-  .lang-btn.active { background: rgba(45,212,191,0.22); color: var(--teal); }
+  .lang-btn:hover { color: var(--text-primary); }
+  .lang-btn.active { background: rgba(45, 212, 191, 0.20); color: var(--teal); }
 
   /* Main Area */
-  .main { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .main { display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
   .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 20px 24px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+    padding: 18px var(--sp-6) 13px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(9, 14, 25, 0.65);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     cursor: grab; user-select: none; -webkit-user-select: none;
+    flex-shrink: 0;
   }
   .topbar:active { cursor: grabbing; }
-  .topbar-title h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
-  .topbar-title p { font-size: 12px; color: var(--muted); }
+  .topbar-title { min-width: 0; }
+  .topbar-title h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.25px; line-height: 1.25; }
+  .topbar-title p { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .topbar-right { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
+
   .status-badge {
     display: inline-flex; align-items: center; gap: 7px;
-    padding: 6px 13px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px;
-    background: rgba(52,211,153,0.14); color: var(--green);
-    border: 1px solid rgba(52,211,153,0.35);
+    padding: 6px 13px; border-radius: var(--r-pill);
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.35px;
+    background: rgba(52, 211, 153, 0.14); color: var(--green);
+    border: 1px solid rgba(52, 211, 153, 0.36);
+    white-space: nowrap;
   }
-  .status-badge.dry { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.35); }
-  .status-badge.paused { background: rgba(148,163,184,0.14); color: #cbd5e1; border-color: rgba(148,163,184,0.3); }
-  .status-badge.err { background: rgba(251,113,133,0.16); color: var(--rose); border-color: rgba(251,113,133,0.35); }
-  .status-dot { width: 8px; height: 8px; border-radius: 999px; background: currentColor; }
+  .status-badge.dry { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.38); }
+  .status-badge.passive { background: rgba(251, 113, 133, 0.16); color: #fda4af; border-color: rgba(251, 113, 133, 0.45); }
+  .status-badge.paused { background: rgba(148, 163, 184, 0.14); color: var(--text-secondary); border-color: rgba(148, 163, 184, 0.32); }
+  .status-badge.err { background: rgba(251, 113, 133, 0.18); color: var(--rose); border-color: rgba(251, 113, 133, 0.45); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .status-badge.passive .status-dot { animation: recPulse 1.1s ease-in-out infinite; }
 
-  .content { flex: 1; overflow-y: auto; padding: 18px 24px 28px; }
-  .tab-pane { display: none; flex-direction: column; gap: 14px; }
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.85); }
+  }
+
+  .content {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: var(--sp-5) var(--sp-6) 28px;
+    scroll-behavior: smooth;
+  }
+  .content::-webkit-scrollbar { width: 7px; }
+  .content::-webkit-scrollbar-track { background: transparent; }
+  .content::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 99px; }
+  .content::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
+
+  .tab-pane { display: none; flex-direction: column; gap: var(--sp-4); }
   .tab-pane.active { display: flex; }
 
   /* Cards & Grids */
   .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 14px 16px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg);
+    padding: var(--sp-4) 18px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+  }
+  .card.passive-card {
+    border-color: rgba(45, 212, 191, 0.24);
+    background: linear-gradient(180deg, rgba(20, 34, 54, 0.78), rgba(16, 24, 40, 0.74));
+  }
+  .card.passive-card.recording-active {
+    border-color: rgba(251, 113, 133, 0.55);
+    background: linear-gradient(180deg, rgba(44, 20, 34, 0.62), rgba(18, 26, 43, 0.78));
+    box-shadow: 0 4px 24px rgba(251, 113, 133, 0.14);
   }
   .card-title {
     font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
-    color: var(--teal); margin-bottom: 10px;
-    display: flex; align-items: center; justify-content: space-between;
+    color: var(--teal); margin-bottom: var(--sp-3);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+    flex-wrap: wrap;
   }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .card-title-left { display: inline-flex; align-items: center; gap: 7px; }
+  .card-sub { font-size: 12px; color: var(--text-muted); margin-top: -6px; margin-bottom: var(--sp-3); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
 
   /* Buttons */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    padding: 8px 13px; border-radius: 10px;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.06);
-    color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
-    transition: all 120ms ease;
+    min-height: 36px; padding: 8px 14px; border-radius: 10px;
+    border: 1px solid var(--border-strong); background: var(--surface-control);
+    color: var(--text-primary); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out),
+                transform var(--dur-fast) var(--ease-out),
+                opacity var(--dur-fast) ease;
+    white-space: nowrap;
   }
-  .btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.18); }
-  .btn.primary { background: linear-gradient(135deg, #14b8a6, #3b82f6); border-color: transparent; color: #04131c; }
-  .btn.primary:hover { filter: brightness(1.08); }
-  .btn.danger { background: rgba(251,113,133,0.14); border-color: rgba(251,113,133,0.35); color: var(--rose); }
+  .btn:hover:not(:disabled) { background: var(--surface-control-hover); border-color: rgba(255, 255, 255, 0.28); }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+    border-color: transparent; color: #03151e; font-weight: 700;
+  }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn.danger {
+    background: rgba(251, 113, 133, 0.14);
+    border-color: rgba(251, 113, 133, 0.40);
+    color: #fda4af;
+  }
+  .btn.danger:hover:not(:disabled) { background: rgba(251, 113, 133, 0.22); }
   .btn.recording {
-    background: rgba(251,113,133,0.22); border-color: rgba(251,113,133,0.65); color: #fda4af;
-    box-shadow: 0 0 18px rgba(251,113,133,0.24);
+    background: rgba(251, 113, 133, 0.22);
+    border-color: rgba(251, 113, 133, 0.70);
+    color: #ffe4e6;
+    box-shadow: 0 0 18px rgba(251, 113, 133, 0.22);
   }
-  .btn.sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+  .btn.sm { min-height: 30px; padding: 5px 11px; font-size: 12px; border-radius: var(--r-sm); }
 
   /* Stat Tiles */
   .stat {
-    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
-    border-radius: 11px; padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.032);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md); padding: 11px 13px;
+    min-width: 0;
   }
-  .stat label { font-size: 11px; color: var(--muted); display: block; }
-  .stat .val { font-size: 18px; font-weight: 700; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .stat .sub { font-size: 11px; color: var(--teal); }
+  .stat label { font-size: 11.5px; color: var(--text-muted); display: block; font-weight: 500; }
+  .stat .val {
+    font-size: 18px; font-weight: 700; color: var(--text-primary);
+    margin-top: 3px; font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .stat .sub {
+    font-size: 11.5px; color: var(--teal); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Passive Progress Track with Milestone Markers */
+  .passive-progress-wrap { margin-top: var(--sp-3); }
+  .passive-progress-head {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+    font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;
+  }
+  .passive-progress-bar {
+    position: relative; height: 10px; border-radius: var(--r-pill);
+    background: rgba(255, 255, 255, 0.08); overflow: hidden;
+    border: 1px solid var(--border-subtle);
+  }
+  .passive-progress-fill {
+    height: 100%; width: 0%; border-radius: var(--r-pill);
+    background: linear-gradient(90deg, var(--teal), var(--blue));
+    transition: width 220ms var(--ease-out);
+  }
+  .passive-progress-fill.goal-met { background: linear-gradient(90deg, #10b981, #34d399); }
+  .passive-controls {
+    display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;
+    margin-top: var(--sp-3);
+  }
+  .passive-note {
+    margin-top: var(--sp-2); padding: 8px 11px; border-radius: var(--r-sm);
+    font-size: 12px; color: var(--text-secondary);
+    background: rgba(45, 212, 191, 0.08); border: 1px solid rgba(45, 212, 191, 0.22);
+    display: none;
+  }
+  .passive-note.visible { display: flex; align-items: center; gap: 8px; }
+  .passive-note.warn {
+    color: #fde68a; background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.35);
+  }
+
+  /* Dashboard Passive Shortcut Banner */
+  .dash-passive-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+    padding: 10px 14px; border-radius: var(--r-md);
+    background: rgba(18, 26, 43, 0.75); border: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+  }
+  .dash-passive-strip.active {
+    background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.42);
+  }
+  .dash-passive-info { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-secondary); }
+  .dash-passive-info strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
   /* Controls */
   .row {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+    padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.055);
   }
   .row:last-child { border-bottom: 0; }
-  .row-label { display: flex; flex-direction: column; }
-  .row-label strong { font-size: 13px; font-weight: 500; }
-  .row-label span { font-size: 11px; color: var(--muted); }
+  .row-label { display: flex; flex-direction: column; min-width: 0; }
+  .row-label strong { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .row-label span { font-size: 11.5px; color: var(--text-muted); }
   .slider-wrap { display: flex; align-items: center; gap: 10px; min-width: 220px; }
   input[type=range] {
-    flex: 1; -webkit-appearance: none; height: 5px; border-radius: 99px;
-    background: rgba(255,255,255,0.14); outline: none;
+    flex: 1; -webkit-appearance: none; height: 6px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.16);
   }
   input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
-    background: var(--teal); cursor: pointer; box-shadow: 0 0 10px rgba(45,212,191,0.5);
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--teal); cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(7, 11, 20, 0.8), 0 0 10px rgba(45, 212, 191, 0.45);
   }
-  .num-val { width: 46px; text-align: right; font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
+  .num-val { width: 48px; text-align: right; font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
 
   /* Toggle Switch */
-  .switch { position: relative; width: 38px; height: 21px; flex-shrink: 0; }
-  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; display: inline-block; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2; }
   .switch .track {
     position: absolute; inset: 0; border-radius: 99px; cursor: pointer;
-    background: rgba(255,255,255,0.16); transition: background 150ms;
+    background: rgba(255, 255, 255, 0.18); transition: background var(--dur-fast) ease;
   }
   .switch .track:before {
-    content: ""; position: absolute; width: 15px; height: 15px; left: 3px; top: 3px;
-    border-radius: 50%; background: #fff; transition: transform 150ms;
+    content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
+    border-radius: 50%; background: #ffffff;
+    transition: transform var(--dur-fast) var(--ease-out);
   }
-  .switch input:checked + .track { background: var(--teal); }
-  .switch input:checked + .track:before { transform: translateX(17px); }
+  .switch input:checked + .track { background: var(--teal-strong); }
+  .switch input:checked + .track:before { transform: translateX(18px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
   select, input[type=text] {
-    background: rgba(10, 15, 26, 0.85); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 10px; font-size: 12.5px; outline: none;
+    background: var(--surface-inset); color: var(--text-primary);
+    border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    min-height: 32px; padding: 6px 10px; font-size: 12.5px;
+    transition: border-color var(--dur-fast) ease;
   }
+  select:hover, input[type=text]:hover { border-color: rgba(255, 255, 255, 0.32); }
   select:focus, input[type=text]:focus { border-color: var(--teal); }
+  select:disabled, input[type=text]:disabled { opacity: 0.48; cursor: not-allowed; }
 
   /* Probability & Timing Bars */
-  .bar-row { display: grid; grid-template-columns: 195px 1fr 44px; align-items: center; gap: 10px; margin: 5px 0; }
-  .bar-bg { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--teal), var(--blue)); transition: width 80ms linear; }
-
-  /* Preset & Practice Cards */
-  .preset-card {
-    padding: 12px; border-radius: 12px; border: 1.5px solid var(--border);
-    background: rgba(255,255,255,0.03); cursor: pointer; transition: all 140ms;
+  .bar-row { display: grid; grid-template-columns: 200px 1fr 48px; align-items: center; gap: 10px; margin: 6px 0; }
+  .bar-bg { height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--teal), var(--blue));
+    transition: width 80ms linear;
   }
-  .preset-card:hover { border-color: rgba(45,212,191,0.4); }
-  .preset-card.selected { border-color: var(--teal); background: rgba(45,212,191,0.1); }
-  .preset-card h4 { font-size: 13.5px; margin-bottom: 4px; }
-  .preset-card p { font-size: 11.5px; color: var(--muted); }
+
+  /* Semantic Button Preset Cards & Practice Cards */
+  .preset-card {
+    display: block; width: 100%; text-align: left; font: inherit; color: inherit;
+    padding: 13px 14px; border-radius: var(--r-md);
+    border: 1.5px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.03); cursor: pointer;
+    transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, transform var(--dur-fast) ease;
+  }
+  .preset-card:hover { border-color: rgba(45, 212, 191, 0.45); background: rgba(255, 255, 255, 0.055); }
+  .preset-card:active { transform: scale(0.99); }
+  .preset-card.selected { border-color: var(--teal); background: rgba(45, 212, 191, 0.11); }
+  .preset-card h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 7px; }
+  .preset-card p { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
 
   .perm-pill {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 9px 11px; border-radius: 10px;
-    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+    padding: 10px 12px; border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.032); border: 1px solid var(--border-subtle);
   }
-  .perm-ok { color: var(--green); font-weight: 700; font-size: 11.5px; }
-  .perm-miss { color: var(--amber); font-weight: 700; font-size: 11.5px; }
+  .perm-pill-title { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--text-primary); }
+  .perm-ok { color: var(--green); font-weight: 700; font-size: 11.5px; white-space: nowrap; }
+  .perm-miss { color: var(--amber); font-weight: 700; font-size: 11.5px; white-space: nowrap; }
 
   .practice-card {
-    padding: 11px 13px; border-radius: 11px; border: 1px solid var(--border);
-    background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 13px; border-radius: var(--r-md); border: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.03);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    transition: border-color var(--dur-med) ease, background var(--dur-med) ease;
   }
-  .practice-card.done { border-color: rgba(52,211,153,0.55); background: rgba(52,211,153,0.10); }
-  .practice-check { font-size: 16px; font-weight: 700; color: var(--muted); }
+  .practice-card.done { border-color: rgba(52, 211, 153, 0.55); background: rgba(52, 211, 153, 0.10); }
+  .practice-check { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0; }
   .practice-card.done .practice-check { color: var(--green); }
 
   .code-box {
-    background: rgba(0,0,0,0.42); border: 1px solid var(--border); border-radius: 9px;
-    padding: 9px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11.5px; color: #cbd5e1; white-space: pre-wrap; word-break: break-all;
+    background: rgba(4, 8, 16, 0.65); border: 1px solid var(--border-subtle); border-radius: 10px;
+    padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; color: var(--text-secondary);
+    white-space: pre-wrap; overflow-wrap: anywhere;
   }
   .pill-tag {
-    display: inline-block; padding: 2px 8px; border-radius: 99px;
-    font-size: 11px; font-weight: 600; background: rgba(96,165,250,0.16); color: var(--blue);
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: var(--r-pill);
+    font-size: 11px; font-weight: 600;
+    background: rgba(96, 165, 250, 0.16); color: var(--blue);
+    font-variant-numeric: tabular-nums;
+  }
+  .pill-tag.live { background: rgba(251, 113, 133, 0.22); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.45); }
+  .pill-tag.ok { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+
+  .info-banner {
+    font-size: 12px; padding: 8px 11px; border-radius: var(--r-sm);
+    margin-bottom: var(--sp-2);
+    background: rgba(45, 212, 191, 0.08);
+    border: 1px solid rgba(45, 212, 191, 0.20);
+    color: var(--teal);
+  }
+  .kbd-hint {
+    font-size: 11px; color: var(--text-muted); margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Respect OS Reduce Motion preference (WCAG / Apple HIG) */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 </style>
 </head>
 <body>
 <div class="shell">
   <!-- SIDEBAR -->
-  <aside class="sidebar">
+  <aside class="sidebar" aria-label="AeroHand Navigation">
     <div class="brand">
-      <div class="brand-logo">✦</div>
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 3l14 9-6.2 1.8L10 20 5 3z"/>
+          <circle cx="17.5" cy="5.5" r="2" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
       <div>
         <h1>AeroHand</h1>
-        <small id="ver-label">v0.2.0</small>
+        <small id="ver-label">v0.5.3</small>
       </div>
     </div>
 
-    <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-      <span data-t="tabs.dashboard">Tổng quan</span>
-    </button>
-    <button class="nav-btn" data-tab="gestures" onclick="switchTab('gestures')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-      <span data-t="tabs.gestures">Cử chỉ</span>
-    </button>
-    <button class="nav-btn" data-tab="cursor" onclick="switchTab('cursor')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l7 17 2.5-6.5L20 12 4 4z"/></svg>
-      <span data-t="tabs.cursor">Con trỏ & Cuộn</span>
-    </button>
-    <button class="nav-btn" data-tab="palm_wheel" onclick="switchTab('palm_wheel')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>
-      <span data-t="tabs.palm_wheel">Palm Wheel</span>
-    </button>
-    <button class="nav-btn" data-tab="camera" onclick="switchTab('camera')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      <span data-t="tabs.camera">Camera & HUD</span>
-    </button>
-    <button class="nav-btn" data-tab="dictation" onclick="switchTab('dictation')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-      <span data-t="tabs.dictation">Giọng nói & API</span>
-    </button>
-    <button class="nav-btn" data-tab="ml" onclick="switchTab('ml')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-      <span data-t="tabs.ml">Dữ liệu ML</span>
-    </button>
-    <button class="nav-btn" data-tab="onboarding" onclick="switchTab('onboarding')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-      <span data-t="tabs.onboarding">Hướng dẫn</span>
-    </button>
+    <div class="nav-list" role="tablist" aria-orientation="vertical">
+      <button type="button" class="nav-btn active" role="tab" aria-selected="true" aria-controls="tab-dashboard" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+        <span data-t="tabs.dashboard">Tổng quan</span>
+      </button>
+      <button type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-gestures" data-tab="gestures" onclick="switchTab('gestures')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+        <span data-t="tabs.gestures">Cử chỉ</span>
+      </button>
+      <button type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-cursor" data-tab="cursor" onclick="switchTab('cursor')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 17 2.5-6.5L20 12 4 4z"/></svg>
+        <span data-t="tabs.cursor">Con trỏ & Cuộn</span>
+      </button>
+      <button type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-palm_wheel" data-tab="palm_wheel" onclick="switchTab('palm_wheel')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>
+        <span data-t="tabs.palm_wheel">Palm Wheel</span>
+      </button>
+      <button type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-camera" data-tab="camera" onclick="switchTab('camera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span data-t="tabs.camera">Camera & HUD</span>
+      </button>
+      <button type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-dictation" data-tab="dictation" onclick="switchTab('dictation')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        <span data-t="tabs.dictation">Giọng nói & API</span>
+      </button>
+      <button type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-ml" data-tab="ml" onclick="switchTab('ml')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span data-t="tabs.ml">Dữ liệu ML</span>
+        <span id="nav-ml-rec" class="nav-rec-badge" aria-hidden="true"><span class="nav-rec-dot"></span>REC</span>
+      </button>
+      <button type="button" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-onboarding" data-tab="onboarding" onclick="switchTab('onboarding')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span data-t="tabs.onboarding">Hướng dẫn</span>
+      </button>
+    </div>
 
     <div class="sidebar-footer">
-      <div class="lang-switch">
-        <button id="lang-vi" class="lang-btn active" onclick="setLanguage('vi')">🇻🇳 Tiếng Việt</button>
-        <button id="lang-en" class="lang-btn" onclick="setLanguage('en')">🇺🇸 English</button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="lang-vi" class="lang-btn active" onclick="setLanguage('vi')">VN Tiếng Việt</button>
+        <button type="button" id="lang-en" class="lang-btn" onclick="setLanguage('en')">EN English</button>
       </div>
       <div style="display:flex;gap:6px">
-        <button class="btn sm" style="flex:1" onclick="post('reset_defaults')" id="btn-reset">Mặc định</button>
-        <button class="btn sm danger" onclick="post('quit')" id="btn-quit">Thoát</button>
+        <button type="button" class="btn sm" style="flex:1" onclick="post('reset_defaults')" id="btn-reset">Mặc định</button>
+        <button type="button" class="btn sm danger" onclick="post('quit')" id="btn-quit">Thoát</button>
       </div>
     </div>
   </aside>
@@ -295,17 +544,33 @@
         <h2 id="page-heading">Tổng quan</h2>
         <p id="app-tagline">Điều khiển Mac không chạm • Tinh hoa Airpoint × An toàn GestureCtl</p>
       </div>
-      <div id="status-badge" class="status-badge"><span class="status-dot"></span><span id="status-text">ĐANG KHỞI ĐỘNG...</span></div>
+      <div class="topbar-right">
+        <div id="status-badge" class="status-badge" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">ĐANG KHỞI ĐỘNG...</span>
+        </div>
+      </div>
     </header>
 
     <section class="content">
       <!-- 1. DASHBOARD -->
-      <div id="tab-dashboard" class="tab-pane active">
+      <div id="tab-dashboard" class="tab-pane active" role="tabpanel">
         <div class="grid-4">
-          <button class="btn primary" id="qa-pause" onclick="post('toggle_pause')">Tạm dừng</button>
-          <button class="btn" id="qa-mode" onclick="post('toggle_dry_run')">Chế độ: Live</button>
-          <button class="btn" id="qa-hud" onclick="post('toggle_camera_hud')">Camera HUD: Bật</button>
-          <button class="btn" id="qa-recenter" onclick="post('recenter')">Căn giữa chuột</button>
+          <button type="button" class="btn primary" id="qa-pause" onclick="post('toggle_pause')">Tạm dừng</button>
+          <button type="button" class="btn" id="qa-mode" onclick="post('toggle_dry_run')">Chế độ: Live</button>
+          <button type="button" class="btn" id="qa-hud" onclick="post('toggle_camera_hud')">Camera HUD: Bật</button>
+          <button type="button" class="btn" id="qa-recenter" onclick="post('recenter')">Căn giữa chuột</button>
+        </div>
+
+        <div id="dash-passive-strip" class="dash-passive-strip">
+          <div class="dash-passive-info">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>
+            <span id="dash-passive-txt">Passive Negative (P2/P4): Sẵn sàng</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" class="btn sm" id="btn-dash-passive-toggle" onclick="togglePassiveRecording()">Bắt đầu ghi thụ động</button>
+            <button type="button" class="btn sm" id="btn-dash-passive-open" onclick="switchTab('ml')">Mở ML Studio</button>
+          </div>
         </div>
 
         <div class="grid-4">
@@ -317,14 +582,14 @@
 
         <div class="card">
           <div class="card-title"><span id="t-live-hand">TÍN HIỆU BÀN TAY & XÁC SUẤT CỬ CHỈ TRỰC TIẾP</span><span class="pill-tag" id="live-dirz">dirZ: --</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:var(--muted)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:var(--text-muted);gap:8px;flex-wrap:wrap">
             <span id="live-hand-txt">Tay: Chưa thấy</span>
             <div style="display:flex;align-items:center;gap:8px">
               <span id="live-last-act">Hành động cuối: Ready</span>
-              <button class="btn sm danger" id="btn-not-intended-dash" onclick="post('mark_not_intended')">🚫 Không phải tôi muốn</button>
+              <button type="button" class="btn sm danger" id="btn-not-intended-dash" onclick="post('mark_not_intended')">Không phải tôi muốn</button>
             </div>
           </div>
-          <div id="live-refusal-line" style="font-size:11.5px;color:var(--teal);margin-bottom:8px;padding:6px 10px;border-radius:8px;background:rgba(45,212,191,0.08);border:1px solid rgba(45,212,191,0.18)"></div>
+          <div id="live-refusal-line" class="info-banner" aria-live="polite"></div>
           <div id="prob-bars"></div>
         </div>
 
@@ -332,38 +597,38 @@
           <div class="card-title"><span id="t-perms">QUYỀN HỆ THỐNG MACOS</span></div>
           <div class="grid-2">
             <div class="perm-pill">
-              <div><strong id="p-acc-t">Trợ năng (Accessibility)</strong><div style="font-size:11px;color:var(--muted)" id="p-acc-d">Di chuột, click, cuộn, chia cửa sổ</div></div>
-              <div style="display:flex;align-items:center;gap:8px"><span id="p-acc-st" class="perm-miss">--</span><button class="btn sm" onclick="post('open_privacy',{pane:'Privacy_Accessibility'})">Mở</button></div>
+              <div><strong id="p-acc-t">Trợ năng (Accessibility)</strong><div style="font-size:11.5px;color:var(--text-muted)" id="p-acc-d">Di chuột, click, cuộn, chia cửa sổ</div></div>
+              <div style="display:flex;align-items:center;gap:8px"><span id="p-acc-st" class="perm-miss">--</span><button type="button" class="btn sm" onclick="post('open_privacy',{pane:'Privacy_Accessibility'})" data-open-lbl>Mở</button></div>
             </div>
             <div class="perm-pill">
-              <div><strong id="p-cam-t">Camera</strong><div style="font-size:11px;color:var(--muted)" id="p-cam-d">Nhận diện 21 khớp tay local 100%</div></div>
-              <div style="display:flex;align-items:center;gap:8px"><span id="p-cam-st" class="perm-miss">--</span><button class="btn sm" onclick="post('open_privacy',{pane:'Privacy_Camera'})">Mở</button></div>
+              <div><strong id="p-cam-t">Camera</strong><div style="font-size:11.5px;color:var(--text-muted)" id="p-cam-d">Nhận diện 21 khớp tay local 100%</div></div>
+              <div style="display:flex;align-items:center;gap:8px"><span id="p-cam-st" class="perm-miss">--</span><button type="button" class="btn sm" onclick="post('open_privacy',{pane:'Privacy_Camera'})" data-open-lbl>Mở</button></div>
             </div>
             <div class="perm-pill">
-              <div><strong id="p-mic-t">Microphone</strong><div style="font-size:11px;color:var(--muted)" id="p-mic-d">Ghi âm cho tính năng Đọc giọng nói</div></div>
-              <div style="display:flex;align-items:center;gap:8px"><span id="p-mic-st" class="perm-miss">--</span><button class="btn sm" onclick="post('open_privacy',{pane:'Privacy_Microphone'})">Mở</button></div>
+              <div><strong id="p-mic-t">Microphone</strong><div style="font-size:11.5px;color:var(--text-muted)" id="p-mic-d">Ghi âm cho tính năng Đọc giọng nói</div></div>
+              <div style="display:flex;align-items:center;gap:8px"><span id="p-mic-st" class="perm-miss">--</span><button type="button" class="btn sm" onclick="post('open_privacy',{pane:'Privacy_Microphone'})" data-open-lbl>Mở</button></div>
             </div>
             <div class="perm-pill">
-              <div><strong id="p-sp-t">Nhận dạng giọng nói</strong><div style="font-size:11px;color:var(--muted)" id="p-sp-d">Apple Speech tiếng Việt / Anh</div></div>
-              <div style="display:flex;align-items:center;gap:8px"><span id="p-sp-st" class="perm-miss">--</span><button class="btn sm" onclick="post('open_privacy',{pane:'Privacy_SpeechRecognition'})">Mở</button></div>
+              <div><strong id="p-sp-t">Nhận dạng giọng nói</strong><div style="font-size:11.5px;color:var(--text-muted)" id="p-sp-d">Apple Speech tiếng Việt / Anh</div></div>
+              <div style="display:flex;align-items:center;gap:8px"><span id="p-sp-st" class="perm-miss">--</span><button type="button" class="btn sm" onclick="post('open_privacy',{pane:'Privacy_SpeechRecognition'})" data-open-lbl>Mở</button></div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- 2. GESTURES -->
-      <div id="tab-gestures" class="tab-pane">
+      <div id="tab-gestures" class="tab-pane" role="tabpanel">
         <div class="card">
           <div class="card-title"><span id="t-presets">BỘ CỬ CHỈ MẪU (1 CHẠM)</span><span class="pill-tag" id="active-preset-pill">Airpoint</span></div>
           <div class="grid-2">
-            <div class="preset-card" id="preset-airpoint" onclick="applyPreset('airpoint')">
-              <h4 id="pr-ap-title">✦ Chuẩn Airpoint (Mặc định • Khuyên dùng)</h4>
+            <button type="button" class="preset-card" id="preset-airpoint" onclick="applyPreset('airpoint')">
+              <h4 id="pr-ap-title">Chuẩn Airpoint (Mặc định • Khuyên dùng)</h4>
               <p id="pr-ap-desc">Ngón trỏ giữ nguyên chỉ chuột • Cái + Giữa = Click trái • 3 ngón (Cái + Trỏ + Giữa) = Kéo thả • Cái + Áp út = Chuột phải / Cuộn 2D • Cái + Trỏ (giữ) = Đọc giọng nói</p>
-            </div>
-            <div class="preset-card" id="preset-classic" onclick="applyPreset('classic')">
-              <h4 id="pr-cl-title">👆 Cổ điển (Giống GestureCtl cũ)</h4>
+            </button>
+            <button type="button" class="preset-card" id="preset-classic" onclick="applyPreset('classic')">
+              <h4 id="pr-cl-title">Cổ điển (Giống GestureCtl cũ)</h4>
               <p id="pr-cl-desc">Cái + Trỏ (chạm) = Click trái • Cái + Trỏ (giữ) = Kéo thả • Cái + Giữa (giữ) = Đọc giọng nói • Cái + Áp út = Chuột phải / Cuộn 2D</p>
-            </div>
+            </button>
           </div>
         </div>
 
@@ -407,21 +672,21 @@
       </div>
 
       <!-- 3. CURSOR & SCROLL -->
-      <div id="tab-cursor" class="tab-pane">
+      <div id="tab-cursor" class="tab-pane" role="tabpanel">
         <div class="card">
-          <div class="card-title"><span>CON TRỎ & ĐỘNG HỌC (KINEMATICS)</span></div>
+          <div class="card-title"><span id="t-cursor-kin">CON TRỎ & ĐỘNG HỌC (KINEMATICS)</span></div>
           <div id="cursor-sliders"></div>
           <div class="grid-2" style="margin-top:6px" id="cursor-toggles"></div>
         </div>
         <div class="card">
-          <div class="card-title"><span>CUỘN 2D QUÁN TÍNH, CHIA CỬA SỔ & TYPING GUARD</span></div>
+          <div class="card-title"><span id="t-scroll-guard">CUỘN 2D QUÁN TÍNH, CHIA CỬA SỔ & TYPING GUARD</span></div>
           <div id="scroll-sliders"></div>
           <div class="grid-2" style="margin-top:6px" id="scroll-toggles"></div>
         </div>
       </div>
 
       <!-- 4. PALM WHEEL -->
-      <div id="tab-palm_wheel" class="tab-pane">
+      <div id="tab-palm_wheel" class="tab-pane" role="tabpanel">
         <div class="card">
           <div class="card-title"><span>PALM WHEEL — MENU XÒE LÒNG BÀN TAY 2 TAY</span></div>
           <div class="grid-2" id="pw-toggles"></div>
@@ -429,20 +694,20 @@
         </div>
         <div class="grid-2">
           <div class="card">
-            <div class="card-title"><span>TAY PHẢI (R1 – R5)</span></div>
+            <div class="card-title"><span id="t-pw-right">TAY PHẢI (R1 – R5)</span></div>
             <div id="pw-right-slots"></div>
           </div>
           <div class="card">
-            <div class="card-title"><span>TAY TRÁI (L1 – L5)</span></div>
+            <div class="card-title"><span id="t-pw-left">TAY TRÁI (L1 – L5)</span></div>
             <div id="pw-left-slots"></div>
           </div>
         </div>
       </div>
 
       <!-- 5. CAMERA & HUD -->
-      <div id="tab-camera" class="tab-pane">
+      <div id="tab-camera" class="tab-pane" role="tabpanel">
         <div class="card">
-          <div class="card-title"><span>THIẾT BỊ CAMERA (AVFOUNDATION)</span><button class="btn sm" onclick="post('refresh_cameras')">↻ Làm mới</button></div>
+          <div class="card-title"><span>THIẾT BỊ CAMERA (AVFOUNDATION)</span><button type="button" class="btn sm" id="btn-refresh-cam" onclick="post('refresh_cameras')">Làm mới</button></div>
           <div class="row"><div class="row-label"><strong>Chọn Camera</strong><span>Hỗ trợ FaceTime HD, iPhone Continuity, Webcam rời</span></div>
             <select id="cfg-cam-dev" style="min-width:240px" onchange="setKey('camera.device_id', this.value)"></select>
           </div>
@@ -491,20 +756,20 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>ÂM THANH PHẢN HỒI CLICK & PALM WHEEL</span><button class="btn sm" onclick="post('test_sound')">🔊 Thử âm thanh</button></div>
+          <div class="card-title"><span>ÂM THANH PHẢN HỒI CLICK & PALM WHEEL</span><button type="button" class="btn sm" id="btn-test-sound" onclick="post('test_sound')">Thử âm thanh</button></div>
           <div id="audio-controls"></div>
         </div>
       </div>
 
       <!-- 6. DICTATION & API -->
-      <div id="tab-dictation" class="tab-pane">
+      <div id="tab-dictation" class="tab-pane" role="tabpanel">
         <div class="card">
-          <div class="card-title"><span>ĐỌC GIỌNG NÓI THÀNH VĂN BẢN (TIẾNG VIỆT & ANH LOCAL)</span><button class="btn sm primary" id="btn-test-dict" onclick="post('toggle_dictation')">🎙 Thử ghi âm</button></div>
+          <div class="card-title"><span>ĐỌC GIỌNG NÓI THÀNH VĂN BẢN (TIẾNG VIỆT & ANH LOCAL)</span><button type="button" class="btn sm primary" id="btn-test-dict" onclick="post('toggle_dictation')">Thử ghi âm</button></div>
           <div class="grid-2">
             <div class="row"><div class="row-label"><strong>Ngôn ngữ nói</strong><span>Chèn chữ có dấu an toàn không lỗi Telex</span></div>
               <select id="cfg-dict-lang" onchange="setKey('dictation.language', this.value)">
-                <option value="vi-VN">🇻🇳 Tiếng Việt (vi-VN)</option>
-                <option value="en-US">🇺🇸 English (en-US)</option>
+                <option value="vi-VN">Tiếng Việt (vi-VN)</option>
+                <option value="en-US">English (en-US)</option>
               </select>
             </div>
             <div class="row"><div class="row-label"><strong>Động cơ nhận dạng</strong></div>
@@ -515,9 +780,9 @@
               </select>
             </div>
           </div>
-          <div style="margin-top:8px;font-size:11.5px;color:var(--teal)" id="dict-notice-out"></div>
-          <div style="margin-top:6px;font-size:12px;color:var(--muted)" id="dict-last-out">Bản ghi gần nhất: —</div>
-          <div style="margin-top:8px;font-size:11px;color:var(--muted)" id="dict-events-title">Nhật ký kích hoạt Giọng nói (50 sự kiện gần nhất)</div>
+          <div style="margin-top:8px;font-size:12px;color:var(--teal)" id="dict-notice-out"></div>
+          <div style="margin-top:6px;font-size:12px;color:var(--text-muted)" id="dict-last-out">Bản ghi gần nhất: —</div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="dict-events-title">Nhật ký kích hoạt Giọng nói (50 sự kiện gần nhất)</div>
           <div class="code-box" id="dict-events-box" style="margin-top:4px;max-height:110px;overflow-y:auto">—</div>
         </div>
 
@@ -557,12 +822,12 @@
 
         <div class="card">
           <div class="card-title"><span>LOCAL HTTP API, CLI & APPLE SHORTCUTS (URL SCHEME)</span></div>
-          <div class="code-box"># Điều khiển AeroHand từ Terminal / Script / Raycast:
+          <div class="code-box"># Điều khiển AeroHand từ Terminal / Script / Raycast (hoặc Rust native helper):
 aerohand status --json
 aerohand tracking on | off
 aerohand settings set cursor.sensitivity 2.4
 aerohand vitals
-aerohand see
+aerohand passive-mark
 
 # Liên kết Apple Shortcuts (URL Scheme):
 aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |   aerohand://recenter</div>
@@ -570,7 +835,63 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       </div>
 
       <!-- 7. ML STUDIO & PROFILER -->
-      <div id="tab-ml" class="tab-pane">
+      <div id="tab-ml" class="tab-pane" role="tabpanel">
+        <!-- ONE-CLICK PASSIVE NEGATIVE RECORDER (P2 / P4) -->
+        <div class="card passive-card" id="passive-studio-card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>
+              <span id="p2-title">GHI ÂM TÍNH THỤ ĐỘNG (PASSIVE NEGATIVE — P2 / P4)</span>
+            </span>
+            <span class="pill-tag" id="p2-status-pill" aria-live="polite">Sẵn sàng</span>
+          </div>
+          <p class="card-sub" id="p2-subtitle">Tự ép Dry-Run (0 thao tác chuột/phím) • cứ ngồi học, gõ phím, cầm điện thoại bình thường</p>
+
+          <div class="grid-4">
+            <div class="stat">
+              <label id="p2-lbl-session">Phiên hiện tại</label>
+              <div class="val" id="p2-val-session">0.00 h</div>
+              <div class="sub" id="p2-sub-session">0m 00s hand-present</div>
+            </div>
+            <div class="stat">
+              <label id="p2-lbl-total">Tổng tích lũy thư mục</label>
+              <div class="val" id="p2-val-total">0.00 h</div>
+              <div class="sub" id="p2-sub-total">/ 2.00 h mục tiêu</div>
+            </div>
+            <div class="stat">
+              <label id="p2-lbl-chunks">Chunks / Đánh dấu</label>
+              <div class="val" id="p2-val-chunks">0 • 0</div>
+              <div class="sub" id="p2-sub-chunks">0 khung đệm</div>
+            </div>
+            <div class="stat">
+              <label id="p2-lbl-disk">Dung lượng hôm nay</label>
+              <div class="val" id="p2-val-disk">0.0 MB</div>
+              <div class="sub" id="p2-sub-disk">/ 256 MB cap</div>
+            </div>
+          </div>
+
+          <div class="passive-progress-wrap">
+            <div class="passive-progress-head">
+              <span id="p2-goal-label">Mục tiêu P2 Dev: 1.5 – 2.0h hand-present</span>
+              <strong id="p2-pct-label" style="font-variant-numeric:tabular-nums">0%</strong>
+            </div>
+            <div class="passive-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="p2-prog-track">
+              <div class="passive-progress-fill" id="p2-prog-fill"></div>
+            </div>
+          </div>
+
+          <div class="passive-controls">
+            <label for="p2-folder-sel" style="font-size:12px;color:var(--text-muted);font-weight:600" id="p2-lbl-folder">Thư mục lưu</label>
+            <select id="p2-folder-sel" onchange="selectPassiveDir(this.value)">
+              <option value="data/passive_dev">data/passive_dev (P2 Dev • mục tiêu 1.5–2.0h)</option>
+              <option value="data/passive_heldout">data/passive_heldout (P4 Held-out • mục tiêu ≥ 3.2h)</option>
+            </select>
+            <button type="button" class="btn primary" id="btn-p2-toggle" onclick="togglePassiveRecording()">Bắt đầu ghi thụ động</button>
+            <button type="button" class="btn" id="btn-p2-mark" onclick="post('passive_mark')" disabled>Đánh dấu cử chỉ cố ý (±1.5s)</button>
+          </div>
+          <div id="p2-note" class="passive-note" aria-live="polite"></div>
+        </div>
+
         <div class="card">
           <div class="card-title"><span>BỘ PHÂN LOẠI CỬ CHỈ & TRACKER DELEGATE</span></div>
           <div class="row">
@@ -583,8 +904,8 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
             </select>
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
-            <div id="ml-guard-status" style="font-size:11.5px;color:var(--teal)"></div>
-            <button class="btn sm" id="btn-onnx-rearm" style="display:none" onclick="post('classifier_rearm')">↻ Bật lại ONNX</button>
+            <div id="ml-guard-status" style="font-size:12px;color:var(--teal)"></div>
+            <button type="button" class="btn sm" id="btn-onnx-rearm" style="display:none" onclick="post('classifier_rearm')">Bật lại ONNX</button>
           </div>
           <div class="row">
             <div class="row-label"><strong>MediaPipe Delegate</strong><span>CPU XNNPACK (0 rò rỉ RAM, ổn định 24/7 trên macOS)</span></div>
@@ -627,41 +948,41 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
             </div>
           </div>
 
-          <div id="col-consent-notice" style="font-size:11px;color:var(--muted);margin-bottom:8px;padding:6px 10px;border-radius:8px;background:rgba(45,212,191,0.06);border:1px solid rgba(45,212,191,0.16)"></div>
+          <div id="col-consent-notice" class="info-banner" style="color:var(--text-secondary)"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <button class="btn primary" id="btn-col-rec" onclick="post('collector_toggle')">⏺ Bắt đầu ghi mẫu</button>
-            <button class="btn" id="btn-col-guided" onclick="toggleGuided()">🎬 Quay theo kịch bản hướng dẫn</button>
-            <button class="btn" id="btn-col-cued" onclick="toggleCued()">🎯 Quay phiên kiểm thử Recall (Dry-Run)</button>
-            <select id="col-cued-pace" title="Nhịp lệnh Recall">
+            <button type="button" class="btn primary" id="btn-col-rec" onclick="post('collector_toggle')">Bắt đầu ghi mẫu</button>
+            <button type="button" class="btn" id="btn-col-guided" onclick="toggleGuided()">Quay theo kịch bản 19 bước</button>
+            <button type="button" class="btn" id="btn-col-cued" onclick="toggleCued()">Quay kiểm thử Recall (Dry-Run)</button>
+            <select id="col-cued-pace" title="Nhịp lệnh Recall" aria-label="Recall Pace">
               <option value="4500:2200">Thoải mái (4.5s / nghỉ 2.2s)</option>
               <option value="3500:1800" selected>Vừa (3.5s / nghỉ 1.8s)</option>
               <option value="2500:1200">Nhanh (2.5s / nghỉ 1.2s)</option>
             </select>
-            <select id="col-cued-count" title="Số lệnh mỗi cử chỉ">
+            <select id="col-cued-count" title="Số lệnh mỗi cử chỉ" aria-label="Recall Cue Count">
               <option value="5">5 lệnh/cử chỉ (35)</option>
               <option value="10" selected>10 lệnh/cử chỉ (70)</option>
               <option value="15">15 lệnh/cử chỉ (105)</option>
               <option value="25">25 lệnh/cử chỉ (175)</option>
             </select>
-            <button class="btn" id="btn-col-cued-save" onclick="post('collector_cued_save')" style="display:none">💾 Lưu phiên Recall</button>
-            <select id="col-pose-sel" onchange="post('collector_pose',{pose:this.value})"></select>
-            <button class="btn" id="btn-col-undo" onclick="post('collector_undo',{seconds:5})">↩ Hủy 5 giây vừa quay</button>
-            <button class="btn" onclick="post('collector_save')" id="btn-col-save">💾 Lưu JSON</button>
-            <button class="btn" onclick="post('collector_save',{allow_low_quality:true})" id="btn-col-save-anyway" style="display:none">⚠ Vẫn lưu (bỏ Strict)</button>
-            <button class="btn" onclick="post('mark_not_intended')" id="btn-not-intended-ml">🚫 Không phải tôi muốn</button>
-            <button class="btn danger" onclick="post('collector_clear')" id="btn-col-clear">🗑 Xóa tạm</button>
+            <button type="button" class="btn" id="btn-col-cued-save" onclick="post('collector_cued_save')" style="display:none">Lưu phiên Recall</button>
+            <select id="col-pose-sel" aria-label="Manual Label" onchange="post('collector_pose',{pose:this.value})"></select>
+            <button type="button" class="btn" id="btn-col-undo" onclick="post('collector_undo',{seconds:5})">Hủy 5 giây vừa quay</button>
+            <button type="button" class="btn" onclick="post('collector_save')" id="btn-col-save">Lưu JSON</button>
+            <button type="button" class="btn" onclick="post('collector_save',{allow_low_quality:true})" id="btn-col-save-anyway" style="display:none">Vẫn lưu (bỏ Strict)</button>
+            <button type="button" class="btn" onclick="post('mark_not_intended')" id="btn-not-intended-ml">Không phải tôi muốn</button>
+            <button type="button" class="btn danger" onclick="post('collector_clear')" id="btn-col-clear">Xóa tạm</button>
           </div>
-          <div id="col-cued-banner" style="font-size:12.5px;font-weight:600;color:var(--amber);margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(251,191,36,0.10);border:1px solid rgba(251,191,36,0.28);display:none"></div>
-          <div id="col-guided-banner" style="font-size:12.5px;font-weight:600;color:var(--teal);margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(45,212,191,0.10);border:1px solid rgba(45,212,191,0.30);display:none"></div>
-          <div id="col-manual-banner" style="font-size:12.5px;font-weight:600;color:var(--rose);margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);display:none"></div>
-          <div id="col-quality-banner" style="font-size:11.5px;color:var(--green);margin-bottom:6px"></div>
-          <div id="col-hold-hint" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>
+          <div id="col-cued-banner" aria-live="polite" style="font-size:12.5px;font-weight:600;color:var(--amber);margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(251,191,36,0.10);border:1px solid rgba(251,191,36,0.28);display:none"></div>
+          <div id="col-guided-banner" aria-live="polite" style="font-size:12.5px;font-weight:600;color:var(--teal);margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(45,212,191,0.10);border:1px solid rgba(45,212,191,0.30);display:none"></div>
+          <div id="col-manual-banner" aria-live="polite" style="font-size:12.5px;font-weight:600;color:var(--rose);margin-bottom:6px;padding:8px 10px;border-radius:8px;background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);display:none"></div>
+          <div id="col-quality-banner" style="font-size:12px;color:var(--green);margin-bottom:6px"></div>
+          <div id="col-hold-hint" style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px"></div>
           <div id="col-bars"></div>
-          <div style="margin-top:8px;font-size:11px;color:var(--muted)" id="lbl-col-matrix">Ma trận phủ điều kiện (21k mục tiêu mới)</div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)" id="lbl-col-matrix">Ma trận phủ điều kiện (21k mục tiêu mới)</div>
           <div class="code-box" id="col-matrix-box" style="margin-top:4px;max-height:110px;overflow-y:auto">—</div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;margin-bottom:4px">
-            <span style="font-size:11px;color:var(--muted)" id="lbl-train-cmd">Lệnh huấn luyện ONNX 1D-TCN (invariant348 mặc định):</span>
-            <button class="btn sm" id="btn-copy-train" onclick="copyTrainCmd()">📋 Sao chép lệnh train</button>
+            <span style="font-size:11.5px;color:var(--text-muted)" id="lbl-train-cmd">Lệnh huấn luyện ONNX 1D-TCN (invariant348 mặc định):</span>
+            <button type="button" class="btn sm" id="btn-copy-train" onclick="copyTrainCmd()">Sao chép lệnh train</button>
           </div>
           <div class="code-box" id="train-cmd-box">cd /Users/macos/Documents/AeroHand && uv sync --extra train && uv run python scripts/train_tcn.py --sessions data/sessions --feature-set invariant348 --loss focal --augment</div>
         </div>
@@ -673,22 +994,22 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       </div>
 
       <!-- 8. ONBOARDING & PRACTICE -->
-      <div id="tab-onboarding" class="tab-pane">
+      <div id="tab-onboarding" class="tab-pane" role="tabpanel">
         <div class="card">
           <div class="card-title"><span id="t-cal-hdr">HIỆU CHỈNH NHANH 30 GIÂY (THEO BÀN TAY CỦA BẠN)</span><span class="pill-tag" id="cal-step-pill">0 / 7</span></div>
-          <p id="t-cal-sub" style="font-size:12px;color:var(--muted);margin-bottom:10px">Giữ lần lượt 6 cử chỉ chụm trong 3 giây mỗi cử chỉ để đo khoảng cách thực tế trong hệ tọa độ 3D và gợi ý ngưỡng an toàn.</p>
+          <p id="t-cal-sub" style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Giữ lần lượt 6 cử chỉ chụm trong 3 giây mỗi cử chỉ để đo khoảng cách thực tế trong hệ tọa độ 3D và gợi ý ngưỡng an toàn.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-            <button class="btn primary" id="btn-cal-start" onclick="post('calibration_start')">🎯 Bắt đầu hiệu chỉnh 30 giây</button>
-            <button class="btn" id="btn-cal-cancel" style="display:none" onclick="post('calibration_cancel')">Hủy</button>
-            <button class="btn primary" id="btn-cal-apply" style="display:none" onclick="post('calibration_apply')">✓ Áp dụng ngưỡng gợi ý</button>
+            <button type="button" class="btn primary" id="btn-cal-start" onclick="post('calibration_start')">Bắt đầu hiệu chỉnh 30 giây</button>
+            <button type="button" class="btn" id="btn-cal-cancel" style="display:none" onclick="post('calibration_cancel')">Hủy</button>
+            <button type="button" class="btn primary" id="btn-cal-apply" style="display:none" onclick="post('calibration_apply')">Áp dụng ngưỡng gợi ý</button>
           </div>
-          <div id="cal-status-txt" style="font-size:12.5px;color:var(--teal);margin-bottom:6px"></div>
+          <div id="cal-status-txt" style="font-size:12.5px;color:var(--teal);margin-bottom:6px" aria-live="polite"></div>
           <div class="code-box" id="cal-preview" style="display:none"></div>
         </div>
 
         <div class="card">
-          <div class="card-title"><span id="t-practice-hdr">BÀI TẬP THỰC HÀNH 10 CỬ CHỈ CHUẨN (TỰ SÁNG XANH KHI LÀM ĐÚNG)</span><button class="btn sm" id="btn-reset-practice" onclick="post('reset_practice')">↺ Làm lại</button></div>
-          <p id="t-practice-sub" style="font-size:12px;color:var(--muted);margin-bottom:10px">Hướng dẫn tự động cập nhật theo bộ cử chỉ bạn đang chọn (mặc định là Chuẩn Airpoint: Ngón trỏ chỉ chuột, Cái + Giữa bấm Click trái). Hoạt động ngay cả khi bật chế độ Chạy thử (Dry-Run)!</p>
+          <div class="card-title"><span id="t-practice-hdr">BÀI TẬP THỰC HÀNH 10 CỬ CHỈ CHUẨN (TỰ SÁNG XANH KHI LÀM ĐÚNG)</span><button type="button" class="btn sm" id="btn-reset-practice" onclick="post('reset_practice')">Làm lại</button></div>
+          <p id="t-practice-sub" style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Hướng dẫn tự động cập nhật theo bộ cử chỉ bạn đang chọn (mặc định là Chuẩn Airpoint: Ngón trỏ chỉ chuột, Cái + Giữa bấm Click trái). Hoạt động ngay cả khi bật chế độ Chạy thử (Dry-Run)!</p>
           <div class="grid-2" id="practice-grid"></div>
         </div>
       </div>
@@ -700,6 +1021,73 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
   let STATE = { cfg: {}, i18n: {}, cameras: [], launch_at_login: false };
   let CURRENT_TAB = "dashboard";
   let BUILT_CONTROLS = false;
+  let LAST_GUIDED_ACTIVE = false;
+  let LAST_CUED_ACTIVE = false;
+  let LAST_PASSIVE_ACTIVE = false;
+
+  const TAB_ORDER = ["dashboard", "gestures", "cursor", "palm_wheel", "camera", "dictation", "ml", "onboarding"];
+
+  // Consistent 1.75px stroke inline SVG icon registry (UI/UX Pro Max: zero emoji icons)
+  const ICONS = {
+    play: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    pause: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+    stop: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
+    rec: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>',
+    film: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/></svg>',
+    target: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+    save: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+    undo: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
+    ban: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>',
+    trash: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+    copy: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    refresh: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+    volume: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    mic: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>',
+    flag: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+    check: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    circle: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>',
+    alert: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    spark: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3z"/></svg>',
+    pointer: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 17 2.5-6.5L20 12 4 4z"/></svg>',
+    hand: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
+    scroll: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/><line x1="12" y1="3" x2="12" y2="21"/></svg>',
+    tile: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>',
+    spaces: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>',
+    wheel: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>',
+    zoom: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+    click: '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>',
+  };
+
+  function stripLeadingSymbols(text) {
+    return String(text || "").replace(/^[^\p{L}\p{N}\[]+/u, "").trim();
+  }
+
+  function setBtn(id, iconKey, text) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const clean = stripLeadingSymbols(text);
+    const key = (iconKey || "") + "|" + clean;
+    if (el.dataset.btnKey === key) return;
+    el.dataset.btnKey = key;
+    el.innerHTML = (iconKey && ICONS[iconKey] ? ICONS[iconKey] : "") + `<span>${escapeHtml(clean)}</span>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatHoursMinSec(hours) {
+    const totalSec = Math.max(0, Math.round((Number(hours) || 0) * 3600));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+    return `${m}m ${String(s).padStart(2, "0")}s`;
+  }
 
   function post(action, data = {}) {
     try {
@@ -707,17 +1095,9 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     } catch (e) { console.log("bridge:", action, data); }
   }
 
-  function setKey(key, value) {
-    post("set_key", { key, value });
-  }
-
-  function setLanguage(lang) {
-    setKey("ui.language", lang);
-  }
-
-  function applyPreset(preset) {
-    post("apply_preset", { preset });
-  }
+  function setKey(key, value) { post("set_key", { key, value }); }
+  function setLanguage(lang) { setKey("ui.language", lang); }
+  function applyPreset(preset) { post("apply_preset", { preset }); }
 
   function setCamRes(val) {
     const [w, h] = val.split("x").map(Number);
@@ -735,8 +1115,6 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     });
   }
 
-  let LAST_GUIDED_ACTIVE = false;
-  let LAST_CUED_ACTIVE = false;
   function sendColMeta() {
     post("collector_meta", {
       meta: {
@@ -748,6 +1126,20 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
         camera: getPath(STATE.cfg, "camera.device_id", "") || "default",
       },
     });
+  }
+
+  function selectPassiveDir(dir) {
+    post("passive_select_dir", { out_dir: String(dir || "data/passive_dev") });
+  }
+
+  function togglePassiveRecording() {
+    if (LAST_PASSIVE_ACTIVE) {
+      post("passive_stop");
+    } else {
+      const sel = document.getElementById("p2-folder-sel");
+      const outDir = sel ? String(sel.value || "data/passive_dev") : "data/passive_dev";
+      post("passive_start", { out_dir: outDir });
+    }
   }
 
   function toggleGuided() {
@@ -781,16 +1173,27 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     }
     if (btn) {
       const colI18n = (STATE.i18n && STATE.i18n.collector) || {};
-      const orig = btn.textContent;
-      btn.textContent = colI18n.copied || "✓ Copied!";
-      setTimeout(() => { btn.textContent = orig; }, 1400);
+      const origKey = btn.dataset.btnKey || "";
+      setBtn("btn-copy-train", "check", colI18n.copied || "Copied!");
+      setTimeout(() => {
+        btn.dataset.btnKey = "";
+        setBtn("btn-copy-train", "copy", origKey.split("|")[1] || colI18n.copy_cmd || "Copy Train Command");
+      }, 1400);
     }
   }
 
-  // Hold-key labeling (0-6) when ML Studio tab is active (PinchDataCollector.ts parity)
+  // Keyboard shortcuts: Cmd+1..8 switches tabs; bare 0..6 holds manual label in ML Studio
   let HELD_LABEL_KEY = null;
   window.addEventListener("keydown", (e) => {
-    if (CURRENT_TAB !== "ml" || e.repeat) return;
+    if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.key >= "1" && e.key <= "8") {
+      const idx = parseInt(e.key, 10) - 1;
+      if (TAB_ORDER[idx]) {
+        e.preventDefault();
+        switchTab(TAB_ORDER[idx]);
+      }
+      return;
+    }
+    if (CURRENT_TAB !== "ml" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
     if (e.key >= "0" && e.key <= "6") {
@@ -812,7 +1215,11 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
 
   function switchTab(tab) {
     CURRENT_TAB = tab;
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      const active = b.dataset.tab === tab;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
     const t = STATE.i18n.tabs || {};
     document.getElementById("page-heading").textContent = t[tab] || tab;
@@ -828,12 +1235,13 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
   }
 
   function makeSliderRow(id, label, sub, path, min, max, step, val) {
+    const dec = step < 0.1 ? 2 : (step < 1 ? 1 : 0);
     return `<div class="row">
       <div class="row-label"><strong>${label}</strong><span>${sub}</span></div>
       <div class="slider-wrap">
-        <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"
-          oninput="document.getElementById('${id}-v').textContent=Number(this.value).toFixed(${step < 0.1 ? 2 : (step < 1 ? 1 : 0)}); setKey('${path}', Number(this.value));" />
-        <span class="num-val" id="${id}-v">${Number(val).toFixed(step < 0.1 ? 2 : (step < 1 ? 1 : 0))}</span>
+        <input type="range" id="${id}" aria-label="${escapeHtml(label)}" min="${min}" max="${max}" step="${step}" value="${val}"
+          oninput="document.getElementById('${id}-v').textContent=Number(this.value).toFixed(${dec}); setKey('${path}', Number(this.value));" />
+        <span class="num-val" id="${id}-v">${Number(val).toFixed(dec)}</span>
       </div>
     </div>`;
   }
@@ -841,13 +1249,21 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
   function makeToggleRow(id, label, sub, path, checked) {
     return `<div class="row">
       <div class="row-label"><strong>${label}</strong><span>${sub}</span></div>
-      <label class="switch"><input type="checkbox" id="${id}" ${checked ? "checked" : ""} onchange="setKey('${path}', this.checked)"><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="${id}" aria-label="${escapeHtml(label)}" ${checked ? "checked" : ""} onchange="setKey('${path}', this.checked)"><span class="track"></span></label>
     </div>`;
   }
 
   const POSE_KEYS = [
     "idle", "thumb_index_pinch", "thumb_middle_pinch",
     "thumb_ring_pinch", "thumb_pinky_pinch", "thumb_pinky_base", "thumb_index_middle_pinch"
+  ];
+  const TIMING_ROWS = [
+    ["mediapipe_ms", "MediaPipe HandLandmarker"],
+    ["pre_filters_ms", "Stage-1 Pre-Filters"],
+    ["cursor_ms", "Cursor Kinematics"],
+    ["gesture_ms", "Gesture & Palm Wheel"],
+    ["gesture_ml_ms", "Classifier / ML"],
+    ["render_ms", "Camera HUD Render"],
   ];
   const TAP_OPTS = ["none", "left_click", "right_click"];
   const HOLD_OPTS = ["none", "drag", "scroll", "dictation", "window_tile", "spaces_nav"];
@@ -867,28 +1283,32 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     const acts = i18n.actions || {};
     const poses = i18n.poses || {};
 
-    // Language switch & sidebar translations
     document.getElementById("lang-vi").classList.toggle("active", isVi);
     document.getElementById("lang-en").classList.toggle("active", !isVi);
     document.querySelectorAll("[data-t]").forEach(el => {
       const v = getPath(i18n, el.dataset.t, null);
       if (v) el.textContent = v;
     });
+    document.querySelectorAll("[data-open-lbl]").forEach(el => {
+      el.textContent = isVi ? "Mở" : "Open";
+    });
     document.getElementById("app-tagline").textContent = i18n.app_tagline || "";
     document.getElementById("page-heading").textContent = (i18n.tabs || {})[CURRENT_TAB] || CURRENT_TAB;
     document.getElementById("btn-reset").textContent = isVi ? "Mặc định" : "Reset";
     document.getElementById("btn-quit").textContent = isVi ? "Thoát" : "Quit";
 
-    // Presets & Active Gesture Summary (auto-synced with tap_actions / hold_actions!)
+    // Presets & Active Gesture Summary
     const curPreset = getPath(c, "hand.gesture_preset", "airpoint");
-    document.getElementById("preset-airpoint").classList.toggle("selected", curPreset === "airpoint");
-    document.getElementById("preset-classic").classList.toggle("selected", curPreset === "classic");
+    const apCard = document.getElementById("preset-airpoint");
+    const clCard = document.getElementById("preset-classic");
+    if (apCard) { apCard.classList.toggle("selected", curPreset === "airpoint"); apCard.setAttribute("aria-pressed", curPreset === "airpoint" ? "true" : "false"); }
+    if (clCard) { clCard.classList.toggle("selected", curPreset === "classic"); clCard.setAttribute("aria-pressed", curPreset === "classic" ? "true" : "false"); }
     const presetPill = document.getElementById("active-preset-pill");
     if (presetPill) presetPill.textContent = curPreset === "classic" ? (isVi ? "Cổ điển (GestureCtl)" : "Classic") : (isVi ? "Chuẩn Airpoint" : "Airpoint Default");
 
-    // Bilingual static headers
     const setTxt = (id, vi, en) => { const el = document.getElementById(id); if (el) el.textContent = isVi ? vi : en; };
-    setTxt("qa-recenter", "Căn giữa chuột", "Recenter Cursor");
+    setBtn("qa-recenter", "target", isVi ? "Căn giữa chuột" : "Recenter Cursor");
+    setTxt("btn-dash-passive-open", "Mở ML Studio", "Open ML Studio");
     setTxt("st-fps-lbl", "Tốc độ khung hình", "Frame Rate");
     setTxt("st-lat-lbl", "Độ trễ Pipeline", "Pipeline Latency");
     setTxt("st-sys-lbl", "Hệ thống", "System Vitals");
@@ -898,21 +1318,52 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     setTxt("t-active-map", "BẢN ĐỒ CỬ CHỈ ĐANG KÍCH HOẠT (TỰ ĐỘNG ĐỒNG BỘ)", "ACTIVE GESTURE MAP (LIVE SYNCED)");
     setTxt("t-hand-mode", "CHẾ ĐỘ BÀN TAY & BẬT/TẮT TỪNG CỬ CHỈ", "HAND MODE & PER-GESTURE TOGGLES");
     setTxt("t-remap", "TÙY BIẾN ÁNH XẠ CỬ CHỈ (TAP & HOLD)", "CUSTOM POSE REMAPPING (TAP & HOLD)");
-    setTxt("pr-ap-title", "✦ Chuẩn Airpoint (Mặc định • Khuyên dùng)", "✦ Airpoint Standard (Default • Recommended)");
+    setTxt("t-cursor-kin", "CON TRỎ & ĐỘNG HỌC (KINEMATICS)", "CURSOR & KINEMATICS");
+    setTxt("t-scroll-guard", "CUỘN 2D QUÁN TÍNH, CHIA CỬA SỔ & TYPING GUARD", "2D SCROLL, WINDOW TILING & TYPING GUARD");
+    setTxt("t-pw-right", "TAY PHẢI (R1 – R5)", "RIGHT HAND (R1 – R5)");
+    setTxt("t-pw-left", "TAY TRÁI (L1 – L5)", "LEFT HAND (L1 – L5)");
+
+    const apTitle = document.getElementById("pr-ap-title");
+    if (apTitle) apTitle.innerHTML = ICONS.spark + `<span>${isVi ? "Chuẩn Airpoint (Mặc định • Khuyên dùng)" : "Airpoint Standard (Default • Recommended)"}</span>`;
     setTxt("pr-ap-desc", "Ngón trỏ giữ nguyên chỉ chuột • Cái + Giữa = Click trái • 3 ngón (Cái + Trỏ + Giữa) = Kéo thả • Cái + Áp út = Chuột phải / Cuộn 2D • Cái + Trỏ (giữ) = Đọc giọng nói", "Index aims steadily • Thumb + Middle = Left Click • 3-Finger Pinch = Drag • Thumb + Ring = Right Click / 2D Scroll • Thumb + Index (Hold) = Dictation");
-    setTxt("pr-cl-title", "👆 Cổ điển (Giống GestureCtl cũ)", "👆 Classic (GestureCtl Style)");
+    const clTitle = document.getElementById("pr-cl-title");
+    if (clTitle) clTitle.innerHTML = ICONS.pointer + `<span>${isVi ? "Cổ điển (Giống GestureCtl cũ)" : "Classic (GestureCtl Style)"}</span>`;
     setTxt("pr-cl-desc", "Cái + Trỏ (chạm) = Click trái • Cái + Trỏ (giữ) = Kéo thả • Cái + Giữa (giữ) = Đọc giọng nói • Cái + Áp út = Chuột phải / Cuộn 2D", "Thumb + Index (Tap) = Left Click • Thumb + Index (Hold) = Drag • Thumb + Middle (Hold) = Dictation • Thumb + Ring = Right Click / 2D Scroll");
+
     setTxt("t-practice-hdr", "BÀI TẬP THỰC HÀNH 10 CỬ CHỈ CHUẨN (TỰ SÁNG XANH KHI LÀM ĐÚNG)", "INTERACTIVE 10-GESTURE PRACTICE (LIGHTS UP GREEN LIVE)");
     setTxt("t-practice-sub", "Hướng dẫn tự động cập nhật theo bộ cử chỉ bạn đang chọn (mặc định là Chuẩn Airpoint: Ngón trỏ chỉ chuột, Cái + Giữa bấm Click trái). Hoạt động ngay cả khi bật chế độ Chạy thử (Dry-Run)!", "Instructions automatically match your active gesture bindings (Airpoint default: Index points, Thumb + Middle clicks). Works even in Dry-Run mode!");
-    setTxt("btn-reset-practice", "↺ Làm lại", "↺ Reset");
+    setBtn("btn-reset-practice", "refresh", isVi ? "Làm lại" : "Reset");
+    setBtn("btn-refresh-cam", "refresh", isVi ? "Làm mới" : "Refresh");
+    setBtn("btn-test-sound", "volume", isVi ? "Thử âm thanh" : "Test Sound");
+
     const calI18n = i18n.calibration || {};
     setTxt("t-cal-hdr", calI18n.title || "HIỆU CHỈNH NHANH 30 GIÂY", calI18n.title || "30-SECOND CALIBRATION WIZARD");
     setTxt("t-cal-sub", calI18n.subtitle || "", calI18n.subtitle || "");
-    setTxt("btn-cal-start", calI18n.start || "🎯 Bắt đầu", calI18n.start || "🎯 Start");
+    setBtn("btn-cal-start", "target", calI18n.start || (isVi ? "Bắt đầu hiệu chỉnh 30 giây" : "Start 30s Calibration"));
     setTxt("btn-cal-cancel", calI18n.cancel || "Hủy", calI18n.cancel || "Cancel");
-    setTxt("btn-cal-apply", calI18n.apply || "✓ Áp dụng", calI18n.apply || "✓ Apply");
+    setBtn("btn-cal-apply", "check", calI18n.apply || (isVi ? "Áp dụng ngưỡng gợi ý" : "Apply Suggested"));
 
-    // Helper: find which pose(s) currently trigger a given tap or hold action
+    // Passive studio static translations
+    const pasI18n = i18n.passive || {};
+    setTxt("p2-title", pasI18n.title || "GHI ÂM TÍNH THỤ ĐỘNG (PASSIVE NEGATIVE — P2 / P4)", pasI18n.title || "PASSIVE NEGATIVE RECORDER (P2 / P4)");
+    setTxt("p2-subtitle", pasI18n.subtitle || "", pasI18n.subtitle || "");
+    setTxt("p2-lbl-session", pasI18n.session_lbl || "Phiên hiện tại", pasI18n.session_lbl || "Current Session");
+    setTxt("p2-lbl-total", pasI18n.total_lbl || "Tổng tích lũy thư mục", pasI18n.total_lbl || "Folder Cumulative");
+    setTxt("p2-lbl-chunks", pasI18n.chunks_lbl || "Chunks / Đánh dấu", pasI18n.chunks_lbl || "Chunks / Marks");
+    setTxt("p2-lbl-disk", pasI18n.disk_lbl || "Dung lượng hôm nay", pasI18n.disk_lbl || "Today's Disk Cap");
+    setTxt("p2-lbl-folder", pasI18n.folder_label || "Thư mục lưu", pasI18n.folder_label || "Target Folder");
+    const p2Sel = document.getElementById("p2-folder-sel");
+    if (p2Sel) {
+      const curVal = p2Sel.value || "data/passive_dev";
+      p2Sel.innerHTML = [
+        ["data/passive_dev", pasI18n.folder_dev || "data/passive_dev (P2 Dev • 1.5–2.0h)"],
+        ["data/passive_heldout", pasI18n.folder_heldout || "data/passive_heldout (P4 Held-out • ≥ 3.2h)"],
+      ].map(([v, lbl]) => `<option value="${v}">${escapeHtml(lbl)}</option>`).join("");
+      p2Sel.value = curVal;
+    }
+    setBtn("btn-p2-mark", "flag", pasI18n.mark_btn || (isVi ? "Đánh dấu cử chỉ cố ý (±1.5s)" : "Mark Deliberate Gesture (±1.5s)"));
+
+    // Helper: active gesture bindings
     const tapMapNow = getPath(c, "pose_state_machine.tap_actions", {});
     const holdMapNow = getPath(c, "pose_state_machine.hold_actions", {});
     const clickHoldOn = !!getPath(c, "pose_state_machine.enable_click_hold", false);
@@ -937,31 +1388,31 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
 
     const rclickDesc = rclickTapPoses.length
       ? (isVi ? "Chạm thả nhanh: " : "Quick tap: ") + joinPoses(rclickTapPoses)
-      : (isVi ? "Giữ yên rồi thả: " : "Hold still & release: ") + joinPoses(scrollPoses);
+      : (isVi ? "Giữ yên (< 38 px) rồi thả: " : "Hold still (< 38 px) & release: ") + joinPoses(scrollPoses);
     const offTag = (enabled) => enabled
       ? ""
-      : `<span class="perm-miss" style="font-size:10.5px">${isVi ? "Đang tắt" : "Off"}</span>`;
+      : `<span class="perm-miss" style="font-size:11px">${isVi ? "Đang tắt" : "Off"}</span>`;
 
     const mapItems = [
-      ["👆", isVi ? "Di chuyển con trỏ" : "Move Cursor", isVi ? "Giữ ngón trỏ hướng camera (dirZ < -0.15)" : "Point index forward (dirZ < -0.15)", true],
-      ["🖱️", isVi ? "Click trái / Double Click" : "Left Click / Double Click", (isVi ? "Chạm thả nhanh: " : "Quick tap: ") + joinPoses(clickPoses), gEn("enable_click")],
-      ["✋", isVi ? "Kéo thả (Click & Drag)" : "Click & Drag", (isVi ? "Chụm giữ & kéo: " : "Hold & drag: ") + joinPoses(dragPoses), gEn("enable_grab")],
-      ["🔘", isVi ? "Chuột phải" : "Right Click", rclickDesc, gEn("enable_right_click")],
-      ["📜", isVi ? "Cuộn 2D quán tính" : "2D Inertial Scroll", (isVi ? "Giữ & di chuyển: " : "Hold & slide: ") + joinPoses(scrollPoses), gEn("enable_scroll")],
-      ["🎙️", isVi ? "Đọc giọng nói (Việt / Anh)" : "Voice Dictation", (isVi ? "Chụm giữ để nói: " : "Hold to speak: ") + joinPoses(dictPoses), gEn("enable_dictation")],
-      ["🪟", isVi ? "Chia cửa sổ (AXUIElement)" : "Tile Window", (isVi ? "Giữ & vuốt 4 hướng: " : "Hold & slide: ") + joinPoses(tilePoses), gEn("enable_window_tile")],
-      ["🖥️", isVi ? "Đổi Space / Mission Control" : "Spaces / Mission Control", (isVi ? "Giữ & vuốt: " : "Hold & slide: ") + joinPoses(spacesPoses), gEn("enable_spaces_nav")],
-      ["🎡", isVi ? "Palm Wheel (2 tay • Submenu)" : "Palm Wheel (2-Hand Radial)", isVi ? "Xòe lòng bàn tay 0.35s rồi gập 1 ngón" : "Open palm 350ms, then curl 1 finger", !!getPath(c, "palm_wheel.enabled", true)],
-      ["🔍", isVi ? "Phóng to / Thu nhỏ (2 tay)" : "Two-Hand Pinch Zoom", isVi ? "Chụm cả 2 tay kéo giãn / thu lại" : "Pinch both hands and spread / pull", gEn("enable_zoom")],
+      ["pointer", isVi ? "Di chuyển con trỏ" : "Move Cursor", isVi ? "Giữ ngón trỏ hướng camera (dirZ < -0.15)" : "Point index forward (dirZ < -0.15)", true],
+      ["click", isVi ? "Click trái / Double Click" : "Left Click / Double Click", (isVi ? "Chạm thả nhanh: " : "Quick tap: ") + joinPoses(clickPoses), gEn("enable_click")],
+      ["hand", isVi ? "Kéo thả (Click & Drag)" : "Click & Drag", (isVi ? "Chụm giữ & kéo: " : "Hold & drag: ") + joinPoses(dragPoses), gEn("enable_grab")],
+      ["target", isVi ? "Chuột phải" : "Right Click", rclickDesc, gEn("enable_right_click")],
+      ["scroll", isVi ? "Cuộn 2D quán tính" : "2D Inertial Scroll", (isVi ? "Giữ & di chuyển (≥ 38 px): " : "Hold & slide (≥ 38 px): ") + joinPoses(scrollPoses), gEn("enable_scroll")],
+      ["mic", isVi ? "Đọc giọng nói (Việt / Anh)" : "Voice Dictation", (isVi ? "Chụm giữ để nói: " : "Hold to speak: ") + joinPoses(dictPoses), gEn("enable_dictation")],
+      ["tile", isVi ? "Chia cửa sổ (AXUIElement)" : "Tile Window", (isVi ? "Giữ & vuốt 4 hướng: " : "Hold & slide: ") + joinPoses(tilePoses), gEn("enable_window_tile")],
+      ["spaces", isVi ? "Đổi Space / Mission Control" : "Spaces / Mission Control", (isVi ? "Giữ & vuốt: " : "Hold & slide: ") + joinPoses(spacesPoses), gEn("enable_spaces_nav")],
+      ["wheel", isVi ? "Palm Wheel (2 tay • Submenu)" : "Palm Wheel (2-Hand Radial)", isVi ? "Xòe lòng bàn tay 0.35s rồi gập 1 ngón" : "Open palm 350ms, then curl 1 finger", !!getPath(c, "palm_wheel.enabled", true)],
+      ["zoom", isVi ? "Phóng to / Thu nhỏ (2 tay)" : "Two-Hand Pinch Zoom", isVi ? "Chụm cả 2 tay kéo giãn / thu lại" : "Pinch both hands and spread / pull", gEn("enable_zoom")],
     ];
     const mapEl = document.getElementById("active-gesture-map");
     if (mapEl) {
-      mapEl.innerHTML = mapItems.map(([ico, title, desc, enabled]) =>
-        `<div class="perm-pill" style="${enabled ? "" : "opacity:0.55"}"><div><strong>${ico} ${title}</strong><div style="font-size:11px;color:var(--muted)">${desc}</div></div>${offTag(enabled)}</div>`
+      mapEl.innerHTML = mapItems.map(([icoKey, title, desc, enabled]) =>
+        `<div class="perm-pill" style="${enabled ? "" : "opacity:0.55"}"><div><div class="perm-pill-title">${ICONS[icoKey] || ""}<span>${escapeHtml(title)}</span></div><div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${escapeHtml(desc)}</div></div>${offTag(enabled)}</div>`
       ).join("");
     }
 
-    // Hand selectors (independent cursor_hand & click_hand)
+    // Hand selectors
     const handI18n = i18n.hands || {};
     setTxt("lbl-num-hands", "Số tay nhận diện", "Tracked Hands");
     setTxt("sub-num-hands", "Bật 2 tay cho Zoom & Palm Wheel trái/phải", "Enable 2 hands for Zoom & Left/Right Palm Wheel");
@@ -974,14 +1425,14 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       ["Right", handI18n.right || "Right"],
       ["Left", handI18n.left || "Left"],
       ["Both", handI18n.both || "Both"],
-    ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    ].map(([v, lbl]) => `<option value="${v}">${escapeHtml(lbl)}</option>`).join("");
     const clkHandSel = document.getElementById("cfg-click-hand");
     clkHandSel.innerHTML = [
       ["Same", handI18n.same_as_cursor || "Same as cursor hand"],
       ["Right", handI18n.right || "Right"],
       ["Left", handI18n.left || "Left"],
       ["Both", handI18n.both || "Both"],
-    ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    ].map(([v, lbl]) => `<option value="${v}">${escapeHtml(lbl)}</option>`).join("");
     document.getElementById("cfg-num-hands").value = String(getPath(c, "tracker.num_hands", 2));
     curHandSel.value = String(getPath(c, "hand.cursor_hand", "Right"));
     clkHandSel.value = String(getPath(c, "hand.click_hand", "Right"));
@@ -1007,15 +1458,15 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     document.getElementById("remap-table").innerHTML = POSE_KEYS.filter(k => k !== "idle").map(pose => {
       const tapVal = tapMap[pose] || "none";
       const holdVal = holdMap[pose] || "none";
-      const tapOpts = TAP_OPTS.map(o => `<option value="${o}" ${o === tapVal ? "selected" : ""}>${acts[o] || o}</option>`).join("");
-      const holdOpts = HOLD_OPTS.map(o => `<option value="${o}" ${o === holdVal ? "selected" : ""}>${acts[o] || o}</option>`).join("");
+      const tapOpts = TAP_OPTS.map(o => `<option value="${o}" ${o === tapVal ? "selected" : ""}>${escapeHtml(acts[o] || o)}</option>`).join("");
+      const holdOpts = HOLD_OPTS.map(o => `<option value="${o}" ${o === holdVal ? "selected" : ""}>${escapeHtml(acts[o] || o)}</option>`).join("");
       return `<div class="row">
-        <div class="row-label"><strong>${poses[pose] || pose}</strong><span>${pose}</span></div>
+        <div class="row-label"><strong>${escapeHtml(poses[pose] || pose)}</strong><span>${pose}</span></div>
         <div style="display:flex;gap:8px;align-items:center">
-          <span style="font-size:11px;color:var(--muted)">Tap:</span>
-          <select onchange="setKey('pose_state_machine.tap_actions.${pose}', this.value)">${tapOpts}</select>
-          <span style="font-size:11px;color:var(--muted)">Hold:</span>
-          <select onchange="setKey('pose_state_machine.hold_actions.${pose}', this.value)">${holdOpts}</select>
+          <span style="font-size:11.5px;color:var(--text-muted)">Tap:</span>
+          <select aria-label="Tap ${pose}" onchange="setKey('pose_state_machine.tap_actions.${pose}', this.value)">${tapOpts}</select>
+          <span style="font-size:11.5px;color:var(--text-muted)">Hold:</span>
+          <select aria-label="Hold ${pose}" onchange="setKey('pose_state_machine.hold_actions.${pose}', this.value)">${holdOpts}</select>
         </div>
       </div>`;
     }).join("");
@@ -1071,12 +1522,12 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
         const cur = b[f];
         if (cur && typeof cur === "object" && cur.type === "submenu") {
           const subLbl = acts[cur.label] || cur.label;
-          return `<div class="row"><div class="row-label"><strong>${fingerLabels[f]}</strong><span>Submenu: ${subLbl}</span></div><span class="pill-tag">▸ ${subLbl}</span></div>`;
+          return `<div class="row"><div class="row-label"><strong>${fingerLabels[f]}</strong><span>Submenu: ${escapeHtml(subLbl)}</span></div><span class="pill-tag">${escapeHtml(subLbl)}</span></div>`;
         }
         const curStr = String(cur || "unassigned");
-        const opts = PW_FLAT_OPTS.map(o => `<option value="${o}" ${o === curStr ? "selected" : ""}>${acts[o] || o}</option>`).join("");
+        const opts = PW_FLAT_OPTS.map(o => `<option value="${o}" ${o === curStr ? "selected" : ""}>${escapeHtml(acts[o] || o)}</option>`).join("");
         return `<div class="row"><div class="row-label"><strong>${fingerLabels[f]}</strong></div>
-          <select onchange="setKey('palm_wheel.bindings.${side}.${f}', this.value)">${opts}</select>
+          <select aria-label="${side} ${f}" onchange="setKey('palm_wheel.bindings.${side}.${f}', this.value)">${opts}</select>
         </div>`;
       }).join("");
       document.getElementById(side === "Right" ? "pw-right-slots" : "pw-left-slots").innerHTML = html;
@@ -1086,7 +1537,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     const camSel = document.getElementById("cfg-cam-dev");
     const curDev = getPath(c, "camera.device_id", "");
     camSel.innerHTML = `<option value="">${isVi ? "Mặc định tự động" : "Auto Default"}</option>` +
-      (STATE.cameras || []).map(d => `<option value="${d.unique_id}" ${d.unique_id === curDev ? "selected" : ""}>${d.name}</option>`).join("");
+      (STATE.cameras || []).map(d => `<option value="${escapeHtml(d.unique_id)}" ${d.unique_id === curDev ? "selected" : ""}>${escapeHtml(d.name)}</option>`).join("");
     document.getElementById("cfg-cam-res").value = `${getPath(c, "camera.width", 640)}x${getPath(c, "camera.height", 480)}`;
     document.getElementById("cfg-cam-ar").value = getPath(c, "camera.aspect_ratio", "4:3");
     document.getElementById("cfg-cam-mirror").checked = !!getPath(c, "camera.mirror", true);
@@ -1112,7 +1563,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       makeSliderRow("au-vol", isVi ? "Âm lượng" : "Click Volume", "", "audio.volume", 0.0, 1.0, 0.05, getPath(c, "audio.volume", 0.50)),
     ].join("");
 
-    // Dictation & System + Configurable Hotkeys
+    // Dictation & System + Hotkeys
     document.getElementById("cfg-dict-lang").value = getPath(c, "dictation.language", "vi-VN");
     document.getElementById("cfg-dict-eng").value = getPath(c, "dictation.engine", "auto");
     document.getElementById("cfg-launch-login").checked = !!STATE.launch_at_login;
@@ -1140,12 +1591,12 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       const conflicts = STATE.hotkey_conflicts || [];
       if (conflicts.length) {
         hkWarn.style.display = "block";
-        hkWarn.textContent = (isVi ? "⚠ Trùng phím tắt: " : "⚠ Hotkey conflict: ") + conflicts.join(", ");
+        hkWarn.textContent = (isVi ? "Trùng phím tắt: " : "Hotkey conflict: ") + conflicts.join(", ");
       } else if (STATE.hotkeys_local_only) {
         hkWarn.style.display = "block";
         hkWarn.textContent = isVi
-          ? "ℹ Phím tắt chạy cục bộ khi mở cửa sổ AeroHand (không yêu cầu quyền Input Monitoring)."
-          : "ℹ Hotkeys run in local-only mode when AeroHand is focused (no Input Monitoring permission required).";
+          ? "Phím tắt chạy cục bộ khi mở cửa sổ AeroHand (không yêu cầu quyền Input Monitoring)."
+          : "Hotkeys run in local-only mode when AeroHand is focused (no Input Monitoring permission required).";
       } else {
         hkWarn.style.display = "none";
       }
@@ -1162,7 +1613,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
         ["shadow", clsI18n.mode_shadow || "Shadow Mode"],
         ["veto", clsI18n.mode_veto || "Veto-Only"],
         ["onnx", clsI18n.mode_onnx || "ONNX 1D-TCN"],
-      ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+      ].map(([v, lbl]) => `<option value="${v}">${escapeHtml(lbl)}</option>`).join("");
       let effMode = String(getPath(c, "classifier.mode", "heuristic") || "heuristic").toLowerCase();
       if (effMode === "heuristic") {
         if (getPath(c, "classifier.shadow_mode", false)) effMode = "shadow";
@@ -1176,6 +1627,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     if (subjInp) subjInp.value = String(getPath(c, "collector.subject", "minh") || "minh");
     const recHandSel = document.getElementById("col-rec-hand");
     if (recHandSel) recHandSel.value = getPath(c, "collector.record_hand", "primary");
+
     const colI18n = i18n.collector || {};
     setTxt("t-col-hdr", "STUDIO THU THẬP DỮ LIỆU HUẤN LUYỆN TCN (TRONG APP)", "IN-APP TCN DATA COLLECTOR STUDIO");
     setTxt("lbl-col-subj", "Người quay", "Subject");
@@ -1184,27 +1636,30 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     setTxt("lbl-col-dist", "Khoảng cách", "Distance");
     setTxt("lbl-col-light", "Ánh sáng", "Lighting");
     setTxt("lbl-col-active", "Nhãn đang ghi", "Active Label");
-    setTxt("btn-col-undo", colI18n.undo_5s || "↩ Hủy 5 giây vừa quay", colI18n.undo_5s || "↩ Undo Last 5s");
-    setTxt("btn-col-save", "💾 Lưu JSON", "💾 Save JSON");
-    setTxt("btn-not-intended-dash", colI18n.not_intended_btn || "🚫 Không phải tôi muốn", colI18n.not_intended_btn || "🚫 Not intended");
-    setTxt("btn-not-intended-ml", colI18n.not_intended_btn || "🚫 Không phải tôi muốn", colI18n.not_intended_btn || "🚫 Not intended");
-    setTxt("btn-col-clear", "🗑 Xóa tạm", "🗑 Clear");
-    setTxt("btn-copy-train", colI18n.copy_cmd || "📋 Sao chép lệnh train", colI18n.copy_cmd || "📋 Copy Train Command");
+    setBtn("btn-col-undo", "undo", colI18n.undo_5s || (isVi ? "Hủy 5 giây vừa quay" : "Undo Last 5s"));
+    setBtn("btn-col-save", "save", isVi ? "Lưu JSON" : "Save JSON");
+    setBtn("btn-not-intended-dash", "ban", colI18n.not_intended_btn || (isVi ? "Không phải tôi muốn" : "Not intended"));
+    setBtn("btn-not-intended-ml", "ban", colI18n.not_intended_btn || (isVi ? "Không phải tôi muốn" : "Not intended"));
+    setBtn("btn-col-clear", "trash", isVi ? "Xóa tạm" : "Clear");
+    setBtn("btn-copy-train", "copy", colI18n.copy_cmd || (isVi ? "Sao chép lệnh train" : "Copy Train Command"));
     setTxt("col-hold-hint", colI18n.hold_hint || "", colI18n.hold_hint || "");
     document.getElementById("col-pose-sel").innerHTML = POSE_KEYS
-      .map((p, idx) => `<option value="${p}">[${idx}] ${poses[p] || p}</option>`).join("");
+      .map((p, idx) => `<option value="${p}">[${idx}] ${escapeHtml(poses[p] || p)}</option>`).join("");
 
-    // Probability bar skeleton
+    // Pre-built static bar skeletons (zero innerHTML thrash during 10 Hz telemetry!)
     document.getElementById("prob-bars").innerHTML = POSE_KEYS.map(p =>
-      `<div class="bar-row"><span style="font-size:12px">${poses[p] || p}</span><div class="bar-bg"><div class="bar-fill" id="pb-${p}" style="width:0%"></div></div><span style="font-size:11.5px;text-align:right;color:var(--muted)" id="pv-${p}">0%</span></div>`
+      `<div class="bar-row"><span style="font-size:12px">${escapeHtml(poses[p] || p)}</span><div class="bar-bg"><div class="bar-fill" id="pb-${p}" style="width:0%"></div></div><span style="font-size:11.5px;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums" id="pv-${p}">0%</span></div>`
     ).join("");
 
-    // Collector progress bars vs target (idle=8000, pinch=3000)
     document.getElementById("col-bars").innerHTML = POSE_KEYS.map(p =>
-      `<div class="bar-row" style="grid-template-columns:195px 1fr 125px"><span style="font-size:12px">${poses[p] || p}</span><div class="bar-bg"><div class="bar-fill" id="cb-${p}" style="width:0%"></div></div><span style="font-size:11px;text-align:right;color:var(--teal)" id="cv-${p}">0 / 3000</span></div>`
+      `<div class="bar-row" style="grid-template-columns:200px 1fr 130px"><span style="font-size:12px">${escapeHtml(poses[p] || p)}</span><div class="bar-bg"><div class="bar-fill" id="cb-${p}" style="width:0%"></div></div><span style="font-size:11.5px;text-align:right;color:var(--teal);font-variant-numeric:tabular-nums" id="cv-${p}">0 / 3000</span></div>`
     ).join("");
 
-    // Practice cards (100% synced to active gesture bindings!)
+    document.getElementById("timing-bars").innerHTML = TIMING_ROWS.map(([key, name]) =>
+      `<div class="bar-row"><span style="font-size:12px">${escapeHtml(name)}</span><div class="bar-bg"><div class="bar-fill" id="tb-${key}" style="width:0%"></div></div><span style="font-size:11.5px;text-align:right;color:var(--teal);font-variant-numeric:tabular-nums" id="tv-${key}">0.00ms</span></div>`
+    ).join("");
+
+    // Practice cards
     const pItems = [
       ["move", isVi ? "1. Di chuyển con trỏ" : "1. Move Cursor", isVi ? "Giơ ngón trỏ hướng camera & lướt nhẹ" : "Point index forward & glide"],
       ["click", isVi ? "2. Click trái" : "2. Left Click", (isVi ? "Chạm thả nhanh: " : "Tap: ") + joinPoses(clickPoses)],
@@ -1218,7 +1673,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       ["zoom", isVi ? "10. Zoom 2 tay" : "10. Two-Hand Zoom", isVi ? "Chụm 2 tay kéo giãn / thu lại" : "Pinch both hands & spread"],
     ];
     document.getElementById("practice-grid").innerHTML = pItems.map(([k, t, d]) =>
-      `<div class="practice-card" id="pr-${k}"><div><strong>${t}</strong><div style="font-size:11px;color:var(--muted)">${d}</div></div><div class="practice-check" id="prc-${k}">○</div></div>`
+      `<div class="practice-card" id="pr-${k}"><div><strong>${escapeHtml(t)}</strong><div style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(d)}</div></div><div class="practice-check" id="prc-${k}">${ICONS.circle}</div></div>`
     ).join("");
 
     BUILT_CONTROLS = true;
@@ -1226,30 +1681,139 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
 
   window.hydrateState = function(payload) {
     STATE = payload;
-    document.getElementById("ver-label").textContent = "v" + (payload.version || "0.2.0");
+    document.getElementById("ver-label").textContent = "v" + (payload.version || "0.5.3");
     buildDynamicControls();
   };
+
+  function updatePassiveUI(pas, isVi, pasI18n) {
+    const active = !!pas.active;
+    LAST_PASSIVE_ACTIVE = active;
+    const relDir = String(pas.rel_dir || "data/passive_dev");
+    const isHeldout = relDir.indexOf("heldout") >= 0;
+    const targetH = isHeldout ? 3.2 : 2.0;
+    const sessH = Number(pas.session_idle_hours || 0);
+    const totH = Number(pas.total_dir_idle_hours || 0);
+    const chunks = Number(pas.saved_dir_chunks || pas.chunks_written || 0);
+    const marks = Number(pas.deliberate_marks_count || 0);
+    const bufSamples = Number(pas.buffered_samples || 0);
+    const usedMb = Number(pas.daily_mb_used || 0);
+    const maxMb = Number(pas.max_daily_mb || 256);
+    const pct = Math.min(100, Math.round((totH / targetH) * 100));
+
+    // Sidebar REC badge
+    const navRec = document.getElementById("nav-ml-rec");
+    if (navRec) navRec.classList.toggle("visible", active);
+
+    // Dashboard compact strip
+    const dashStrip = document.getElementById("dash-passive-strip");
+    const dashTxt = document.getElementById("dash-passive-txt");
+    if (dashStrip) dashStrip.classList.toggle("active", active);
+    if (dashTxt) {
+      if (active) {
+        dashTxt.innerHTML = isVi
+          ? `<strong>ĐANG GHI PASSIVE (${escapeHtml(relDir)})</strong> • Phiên: <strong>${formatHoursMinSec(sessH)}</strong> • Tổng: <strong>${totH.toFixed(2)}h / ${targetH.toFixed(1)}h</strong> (${pct}%)`
+          : `<strong>PASSIVE REC (${escapeHtml(relDir)})</strong> • Session: <strong>${formatHoursMinSec(sessH)}</strong> • Total: <strong>${totH.toFixed(2)}h / ${targetH.toFixed(1)}h</strong> (${pct}%)`;
+      } else {
+        dashTxt.innerHTML = isVi
+          ? `Passive Negative (${escapeHtml(relDir)}): <strong>${totH.toFixed(2)}h / ${targetH.toFixed(1)}h</strong> (${pct}%) • Chế độ Dry-Run an toàn`
+          : `Passive Negative (${escapeHtml(relDir)}): <strong>${totH.toFixed(2)}h / ${targetH.toFixed(1)}h</strong> (${pct}%) • Forced Dry-Run safe`;
+      }
+    }
+    const dashBtn = document.getElementById("btn-dash-passive-toggle");
+    if (dashBtn) {
+      dashBtn.classList.toggle("recording", active);
+      dashBtn.classList.toggle("primary", !active);
+      setBtn("btn-dash-passive-toggle", active ? "stop" : "rec", active ? (pasI18n.stop_btn || (isVi ? "Dừng ghi" : "Stop")) : (pasI18n.start_btn || (isVi ? "Bắt đầu ghi thụ động" : "Start Passive")));
+    }
+
+    // ML Studio Passive Card
+    const card = document.getElementById("passive-studio-card");
+    if (card) card.classList.toggle("recording-active", active);
+    const pill = document.getElementById("p2-status-pill");
+    if (pill) {
+      pill.textContent = active ? (pasI18n.badge_active || "RECORDING • DRY-RUN") : (pasI18n.badge_idle || "Ready");
+      pill.className = "pill-tag" + (active ? " live" : (totH >= targetH ? " ok" : ""));
+    }
+    const sel = document.getElementById("p2-folder-sel");
+    if (sel) {
+      sel.disabled = active;
+      if (relDir === "data/passive_dev" || relDir === "data/passive_heldout") {
+        if (sel.value !== relDir) sel.value = relDir;
+      }
+    }
+    const toggleBtn = document.getElementById("btn-p2-toggle");
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("recording", active);
+      toggleBtn.classList.toggle("primary", !active);
+      setBtn("btn-p2-toggle", active ? "stop" : "rec", active ? (pasI18n.stop_btn || "Stop & Flush Final Chunk") : (pasI18n.start_btn || "Start Passive Recording"));
+    }
+    const markBtn = document.getElementById("btn-p2-mark");
+    if (markBtn) markBtn.disabled = !active;
+
+    const setEl = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
+    setEl("p2-val-session", `${sessH.toFixed(2)} h`);
+    setEl("p2-sub-session", `${formatHoursMinSec(sessH)} hand-present`);
+    setEl("p2-val-total", `${totH.toFixed(2)} h`);
+    setEl("p2-sub-total", `/ ${targetH.toFixed(1)} h (${isHeldout ? "P4" : "P2"})`);
+    setEl("p2-val-chunks", `${chunks} • ${marks}`);
+    setEl("p2-sub-chunks", isVi ? `${bufSamples} khung đệm` : `${bufSamples} buffered`);
+    setEl("p2-val-disk", `${usedMb.toFixed(1)} MB`);
+    setEl("p2-sub-disk", `/ ${maxMb.toFixed(0)} MB cap`);
+    setEl("p2-goal-label", isHeldout ? (pasI18n.goal_heldout || "P4 Held-out: ≥ 3.2h") : (pasI18n.goal_dev || "P2 Dev: 1.5 – 2.0h"));
+    setEl("p2-pct-label", `${pct}%`);
+
+    const fill = document.getElementById("p2-prog-fill");
+    const track = document.getElementById("p2-prog-track");
+    if (fill) {
+      fill.style.width = pct + "%";
+      fill.classList.toggle("goal-met", totH >= targetH);
+    }
+    if (track) track.setAttribute("aria-valuenow", String(pct));
+
+    const noteEl = document.getElementById("p2-note");
+    if (noteEl) {
+      if (pas.cap_reached) {
+        noteEl.className = "passive-note visible warn";
+        noteEl.innerHTML = ICONS.alert + `<span>${escapeHtml(pasI18n.cap_warn || "Daily disk cap reached.")}</span>`;
+      } else if (active) {
+        noteEl.className = "passive-note visible";
+        noteEl.innerHTML = ICONS.rec + `<span>${escapeHtml(pasI18n.active_note || "Chunked passive capture active.")}</span>`;
+      } else {
+        noteEl.className = "passive-note";
+        noteEl.textContent = "";
+      }
+    }
+  }
 
   window.updateTelemetry = function(snap) {
     if (!BUILT_CONTROLS) return;
     const i18n = STATE.i18n || {};
     const st = i18n.status || {};
     const isVi = getPath(STATE.cfg, "ui.language", "vi") !== "en";
+    const pas = snap.passive || {};
+    const pasI18n = i18n.passive || {};
 
-    // Status badge
+    updatePassiveUI(pas, isVi, pasI18n);
+
+    // Status badge (priority: error > paused > passive rec > need_access > dry_run > live)
     const badge = document.getElementById("status-badge");
     badge.className = "status-badge";
     if (snap.error) { badge.classList.add("err"); document.getElementById("status-text").textContent = st.error || "ERROR"; }
     else if (snap.paused) { badge.classList.add("paused"); document.getElementById("status-text").textContent = st.paused || "PAUSED"; }
+    else if (pas.active) { badge.classList.add("passive"); document.getElementById("status-text").textContent = pasI18n.badge_active || "REC PASSIVE • DRY-RUN"; }
     else if (!snap.accessibility_ok && !snap.dry_run) { badge.classList.add("dry"); document.getElementById("status-text").textContent = st.need_access || "NEED ACCESS"; }
     else if (snap.dry_run) { badge.classList.add("dry"); document.getElementById("status-text").textContent = st.dry_run || "DRY-RUN"; }
     else { document.getElementById("status-text").textContent = st.live || "LIVE"; }
 
     // Quick buttons
-    document.getElementById("qa-pause").textContent = snap.paused ? (isVi ? "▶ Tiếp tục" : "▶ Resume") : (isVi ? "⏸ Tạm dừng" : "⏸ Pause");
-    document.getElementById("qa-mode").textContent = snap.dry_run ? (isVi ? "Chế độ: Chạy thử" : "Mode: Dry-Run") : (isVi ? "Chế độ: Live" : "Mode: Live");
+    setBtn("qa-pause", snap.paused ? "play" : "pause", snap.paused ? (isVi ? "Tiếp tục" : "Resume") : (isVi ? "Tạm dừng" : "Pause"));
+    const modeBtn = document.getElementById("qa-mode");
+    if (modeBtn) {
+      modeBtn.disabled = !!pas.active;
+      modeBtn.textContent = snap.dry_run ? (isVi ? "Chế độ: Chạy thử" : "Mode: Dry-Run") : (isVi ? "Chế độ: Live" : "Mode: Live");
+    }
     const hudVis = !!getPath(STATE.cfg, "ui.camera_hud.visible", true);
-    document.getElementById("qa-hud").textContent = (isVi ? "Camera HUD: " : "Camera HUD: ") + (hudVis ? (isVi ? "Bật" : "ON") : (isVi ? "Tắt" : "OFF"));
+    document.getElementById("qa-hud").textContent = "Camera HUD: " + (hudVis ? (isVi ? "Bật" : "ON") : (isVi ? "Tắt" : "OFF"));
 
     // Stats
     document.getElementById("st-fps").textContent = (snap.fps || 0).toFixed(1) + " FPS";
@@ -1276,14 +1840,14 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       const title = rr.title || (isVi ? "Vì sao không kích hoạt?" : "Why didn't it trigger?");
       if (snap.refusal_reason) {
         refEl.style.color = "var(--amber)";
-        refEl.style.borderColor = "rgba(251,191,36,0.32)";
-        refEl.style.background = "rgba(251,191,36,0.08)";
-        refEl.textContent = `ℹ ${title} ${snap.refusal_reason}`;
+        refEl.style.borderColor = "rgba(251,191,36,0.34)";
+        refEl.style.background = "rgba(251,191,36,0.09)";
+        refEl.textContent = `${title} ${snap.refusal_reason}`;
       } else {
         refEl.style.color = "var(--teal)";
-        refEl.style.borderColor = "rgba(45,212,191,0.18)";
+        refEl.style.borderColor = "rgba(45,212,191,0.20)";
         refEl.style.background = "rgba(45,212,191,0.08)";
-        refEl.textContent = `✓ ${rr.ready || (isVi ? "Đang sẵn sàng nhận cử chỉ" : "Ready to recognize gestures")}`;
+        refEl.textContent = rr.ready || (isVi ? "Đang sẵn sàng nhận cử chỉ" : "Ready to recognize gestures");
       }
     }
     const probs = snap.probabilities || {};
@@ -1300,7 +1864,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     const setPerm = (id, ok) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.textContent = ok ? (isVi ? "✓ Đã cấp" : "✓ Granted") : (isVi ? "⚠ Chưa cấp" : "⚠ Needed");
+      el.textContent = ok ? (isVi ? "Đã cấp" : "Granted") : (isVi ? "Cần cấp quyền" : "Needed");
       el.className = ok ? "perm-ok" : "perm-miss";
     };
     setPerm("p-acc-st", !!perms.accessibility);
@@ -1308,18 +1872,18 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     setPerm("p-mic-st", !!perms.microphone);
     setPerm("p-sp-st", !!perms.speech);
 
-    // Dictation status & on-device availability notice
+    // Dictation status
     const d = snap.dictation || {};
-    document.getElementById("btn-test-dict").textContent = d.recording ? (isVi ? "⏹ Dừng & Chuyển chữ" : "⏹ Stop & Transcribe") : (isVi ? "🎙 Thử ghi âm" : "🎙 Test Dictation");
+    setBtn("btn-test-dict", d.recording ? "stop" : "mic", d.recording ? (isVi ? "Dừng & Chuyển chữ" : "Stop & Transcribe") : (isVi ? "Thử ghi âm" : "Test Dictation"));
     const dictNoticeEl = document.getElementById("dict-notice-out");
     if (dictNoticeEl) {
       const nMap = i18n.dictation_notices || {};
       const code = d.notice_code || (d.on_device_supported ? "on_device_ok" : "on_device_unavailable");
-      dictNoticeEl.textContent = nMap[code] || "";
+      dictNoticeEl.textContent = stripLeadingSymbols(nMap[code] || "");
       dictNoticeEl.style.color = code === "on_device_unavailable" ? "var(--amber)" : "var(--teal)";
     }
     document.getElementById("dict-last-out").textContent = d.last_error
-      ? `⚠ ${d.last_error}`
+      ? d.last_error
       : ((isVi ? "Bản ghi gần nhất: " : "Last transcript: ") + (d.last_transcript || "—"));
     const dictEvTitle = document.getElementById("dict-events-title");
     if (dictEvTitle) {
@@ -1334,7 +1898,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
         : "—";
     }
 
-    // Collector & Timing (only update when ML tab active to save DOM work)
+    // Collector & Timing (only update when ML tab active)
     if (CURRENT_TAB === "ml") {
       const ct = snap.classifier_telemetry || {};
       const guardEl = document.getElementById("ml-guard-status");
@@ -1342,16 +1906,15 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       const clsI18nLive = i18n.classifier || {};
       if (rearmBtn) {
         rearmBtn.style.display = ct.fell_back ? "inline-flex" : "none";
-        rearmBtn.textContent = clsI18nLive.rearm_btn || (isVi ? "↻ Bật lại ONNX" : "↻ Re-arm ONNX");
+        setBtn("btn-onnx-rearm", "refresh", clsI18nLive.rearm_btn || (isVi ? "Bật lại ONNX" : "Re-arm ONNX"));
       }
       if (guardEl) {
-        const clsI18n = clsI18nLive;
         if (ct.fell_back && ct.fallback_reason) {
           guardEl.style.color = "var(--amber)";
-          guardEl.textContent = "⚠ " + ((i18n.warnings && i18n.warnings[ct.fallback_reason]) || ct.fallback_reason);
+          guardEl.textContent = ((i18n.warnings && i18n.warnings[ct.fallback_reason]) || ct.fallback_reason);
         } else if (ct.mode === "veto") {
           guardEl.style.color = "var(--teal)";
-          const tmpl = clsI18n.veto_status || "Veto Mode: {vetos} vetoed • retried ≤1s: {retries} • ONNX p95={p95} ms";
+          const tmpl = clsI18nLive.veto_status || "Veto Mode: {vetos} vetoed • retried ≤1s: {retries} • ONNX p95={p95} ms";
           guardEl.textContent = tmpl
             .replace("{vetos}", String(ct.veto_count || 0))
             .replace("{retries}", String(ct.veto_retried_within_1s || 0))
@@ -1377,7 +1940,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       const cued = col.cued || {};
       const manualActive = !!(col.recording && !g.active && !cued.active);
       if (recBtn) {
-        recBtn.textContent = manualActive ? (isVi ? "⏹ Dừng ghi mẫu" : "⏹ Stop Recording") : (isVi ? "⏺ Bắt đầu ghi mẫu" : "⏺ Start Recording");
+        setBtn("btn-col-rec", manualActive ? "stop" : "rec", manualActive ? (isVi ? "Dừng ghi mẫu" : "Stop Recording") : (isVi ? "Bắt đầu ghi mẫu" : "Start Recording"));
         recBtn.classList.toggle("recording", manualActive);
       }
 
@@ -1385,20 +1948,19 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       if (badgeEl) {
         const curPose = col.current_pose || "idle";
         badgeEl.textContent = (i18n.poses && i18n.poses[curPose]) || curPose;
-        badgeEl.style.background = col.recording ? "rgba(251,113,133,0.22)" : "rgba(96,165,250,0.16)";
-        badgeEl.style.color = col.recording ? "var(--rose)" : "var(--blue)";
+        badgeEl.className = col.recording ? "pill-tag live" : "pill-tag";
       }
 
       LAST_GUIDED_ACTIVE = !!g.active;
       const gBtn = document.getElementById("btn-col-guided");
       if (gBtn) {
-        gBtn.textContent = g.active ? (colI18n.guided_stop || "⏹ Stop") : (colI18n.guided_start || "🎬 Guided");
+        setBtn("btn-col-guided", g.active ? "stop" : "film", g.active ? (colI18n.guided_stop || "Stop") : (colI18n.guided_start || "Guided"));
         gBtn.classList.toggle("recording", !!g.active);
       }
       LAST_CUED_ACTIVE = !!cued.active;
       const cuedBtn = document.getElementById("btn-col-cued");
       if (cuedBtn) {
-        cuedBtn.textContent = cued.active ? (colI18n.cued_stop || "⏹ Stop Cued") : (colI18n.cued_start || "🎯 Cued Recall");
+        setBtn("btn-col-cued", cued.active ? "stop" : "target", cued.active ? (colI18n.cued_stop || "Stop Cued") : (colI18n.cued_start || "Cued Recall"));
         cuedBtn.classList.toggle("recording", !!cued.active);
       }
       const mBan = document.getElementById("col-manual-banner");
@@ -1409,8 +1971,8 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
           const cnt = (col.counts && col.counts[curPose]) || 0;
           mBan.style.display = "block";
           mBan.textContent = isVi
-            ? `⏺ ĐANG GHI THỦ CÔNG: ${pLbl} (${cnt} mẫu) — Bảng hướng dẫn đang hiển thị trên màn hình.`
-            : `⏺ RECORDING MANUAL: ${pLbl} (${cnt} samples) — Floating guide is active on screen.`;
+            ? `ĐANG GHI THỦ CÔNG: ${pLbl} (${cnt} mẫu) — Bảng hướng dẫn đang hiển thị trên màn hình.`
+            : `RECORDING MANUAL: ${pLbl} (${cnt} samples) — Floating guide is active on screen.`;
         } else {
           mBan.style.display = "none";
         }
@@ -1418,7 +1980,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       const cuedSaveBtn = document.getElementById("btn-col-cued-save");
       if (cuedSaveBtn) {
         cuedSaveBtn.style.display = (!cued.active && cued.has_unsaved) ? "inline-flex" : "none";
-        cuedSaveBtn.textContent = colI18n.cued_save || "💾 Save Cued Recall";
+        setBtn("btn-col-cued-save", "save", colI18n.cued_save || "Save Cued Recall");
       }
       const cBan = document.getElementById("col-cued-banner");
       if (cBan) {
@@ -1427,7 +1989,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
           if (cued.phase === "cue") {
             const instr = isVi ? (cued.instruction_vi || cued.instruction_en || "") : (cued.instruction_en || "");
             cBan.style.color = "var(--amber)";
-            cBan.textContent = (colI18n.cued_prompt || "🎯 [DRY-RUN] Cue {idx}/{total}: {trigger} — {instr} ({sec}s)")
+            cBan.textContent = stripLeadingSymbols(colI18n.cued_prompt || "[DRY-RUN] Cue {idx}/{total}: {trigger} — {instr} ({sec}s)")
               .replace("{idx}", String((cued.cue_index || 0) + 1))
               .replace("{total}", String(cued.total_cues || 0))
               .replace("{trigger}", String(cued.expected_trigger || ""))
@@ -1435,7 +1997,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
               .replace("{sec}", String(cued.remaining_s || 0));
           } else {
             cBan.style.color = "var(--teal)";
-            cBan.textContent = (colI18n.cued_rest || "⏸ Rest ({sec}s) [{idx}/{total}]")
+            cBan.textContent = stripLeadingSymbols(colI18n.cued_rest || "Rest ({sec}s) [{idx}/{total}]")
               .replace("{idx}", String((cued.cue_index || 0) + 1))
               .replace("{total}", String(cued.total_cues || 0))
               .replace("{sec}", String(cued.remaining_s || 0));
@@ -1443,7 +2005,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
         } else if (cued.phase === "done" && cued.has_unsaved) {
           cBan.style.display = "block";
           cBan.style.color = "var(--green)";
-          cBan.textContent = (colI18n.cued_done || "✓ Done ({cues} cues, {samples} frames)")
+          cBan.textContent = stripLeadingSymbols(colI18n.cued_done || "Done ({cues} cues, {samples} frames)")
             .replace("{cues}", String(cued.cues_issued || 0))
             .replace("{samples}", String(cued.samples || 0));
         } else {
@@ -1456,10 +2018,10 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
           const pLbl = (i18n.poses && i18n.poses[g.pose]) || g.pose;
           const tmpl = g.phase === "countdown" ? (colI18n.countdown || "{pose} {sec}s") : (colI18n.recording_step || "{pose} {sec}s");
           gBan.style.display = "block";
-          gBan.textContent = `[${(g.step_index || 0) + 1}/${g.total_steps || 9}] ` + tmpl.replace("{pose}", pLbl).replace("{sec}", String(g.remaining_s || 0)) + (g.condition_note ? ` — ${g.condition_note}` : "");
+          gBan.textContent = `[${(g.step_index || 0) + 1}/${g.total_steps || 19}] ` + stripLeadingSymbols(tmpl).replace("{pose}", pLbl).replace("{sec}", String(g.remaining_s || 0)) + (g.condition_note ? ` — ${g.condition_note}` : "");
         } else if (g.phase === "done") {
           gBan.style.display = "block";
-          gBan.textContent = colI18n.guided_done || "Done!";
+          gBan.textContent = stripLeadingSymbols(colI18n.guided_done || "Done!");
         } else {
           gBan.style.display = "none";
         }
@@ -1472,12 +2034,12 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       const saveAnywayBtn = document.getElementById("btn-col-save-anyway");
       if (saveAnywayBtn) {
         saveAnywayBtn.style.display = blocked.length ? "inline-flex" : "none";
-        saveAnywayBtn.textContent = colI18n.save_anyway || "⚠ Save anyway (strict off)";
+        setBtn("btn-col-save-anyway", "alert", colI18n.save_anyway || "Save anyway (strict off)");
       }
       if (qBan) {
         if (blocked.length) {
           qBan.style.color = "var(--rose)";
-          qBan.textContent = (colI18n.save_blocked || "⛔ Save blocked: ") + blocked.map(w => colI18n["warn_" + w] || w).join(" • ");
+          qBan.textContent = stripLeadingSymbols(colI18n.save_blocked || "Save blocked: ") + blocked.map(w => stripLeadingSymbols(colI18n["warn_" + w] || w)).join(" • ");
         } else if (col.total > 0 && q.warnings && q.warnings.length) {
           qBan.style.color = "var(--amber)";
           const cleanNote = (colI18n.clean_summary || "Clean mode: keeping {kept}/{total} • dropped {dropped} • {segs} segs")
@@ -1485,17 +2047,17 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
             .replace("{total}", String(col.total))
             .replace("{dropped}", String(cp.dropped_total ?? 0))
             .replace("{segs}", String(cp.segments_count ?? 1));
-          qBan.textContent = q.warnings.map(w => colI18n["warn_" + w] || w).join(" • ") + " | " + cleanNote;
+          qBan.textContent = q.warnings.map(w => stripLeadingSymbols(colI18n["warn_" + w] || w)).join(" • ") + " | " + cleanNote;
         } else if (col.total > 0) {
           qBan.style.color = "var(--green)";
-          qBan.textContent = (colI18n.quality_ok || "OK") + ` (conf=${q.mean_confidence || 1.0})`;
+          qBan.textContent = stripLeadingSymbols(colI18n.quality_ok || "OK") + ` (conf=${q.mean_confidence || 1.0})`;
         } else {
           qBan.textContent = "";
         }
       }
 
       const consentEl = document.getElementById("col-consent-notice");
-      if (consentEl) consentEl.textContent = colI18n.consent_notice || "";
+      if (consentEl) consentEl.textContent = stripLeadingSymbols(colI18n.consent_notice || "");
       const matLbl = document.getElementById("lbl-col-matrix");
       if (matLbl) matLbl.textContent = colI18n.matrix_title || "Condition Matrix";
       const matBox = document.getElementById("col-matrix-box");
@@ -1529,18 +2091,16 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
         }
         if (cv) cv.textContent = `${n}/${tgt} (R:${entry.Right || 0} L:${entry.Left || 0})`;
       }
+
+      // Zero-thrash Timing Profiler bar updates
       document.getElementById("prof-headroom").textContent = `Headroom: ${(t.headroom_ms || 0).toFixed(1)} ms (${(t.utilization_pct || 0).toFixed(0)}%)`;
-      const tRows = [
-        ["MediaPipe HandLandmarker", t.mediapipe_ms || 0],
-        ["Stage-1 Pre-Filters", t.pre_filters_ms || 0],
-        ["Cursor Kinematics", t.cursor_ms || 0],
-        ["Gesture & Palm Wheel", t.gesture_ms || 0],
-        ["Classifier / ML", t.gesture_ml_ms || 0],
-        ["Camera HUD Render", t.render_ms || 0],
-      ];
-      document.getElementById("timing-bars").innerHTML = tRows.map(([name, ms]) =>
-        `<div class="bar-row"><span style="font-size:12px">${name}</span><div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, (ms/20)*100)}%"></div></div><span style="font-size:11.5px;text-align:right;color:var(--teal)">${ms.toFixed(2)}ms</span></div>`
-      ).join("");
+      for (const [key] of TIMING_ROWS) {
+        const ms = Number(t[key] || 0);
+        const tb = document.getElementById("tb-" + key);
+        const tv = document.getElementById("tv-" + key);
+        if (tb) tb.style.width = Math.min(100, (ms / 20) * 100) + "%";
+        if (tv) tv.textContent = ms.toFixed(2) + "ms";
+      }
     }
 
     // Practice checklist & 30s Calibration Wizard live status
@@ -1566,7 +2126,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
         btnStart.style.display = "inline-flex";
         btnCancel.style.display = "inline-flex";
         btnApply.style.display = "inline-flex";
-        calTxt.textContent = calI18n.done || "";
+        calTxt.textContent = stripLeadingSymbols(calI18n.done || "");
         calPrev.style.display = "block";
         calPrev.textContent = JSON.stringify(cal.suggestion, null, 2);
       } else {
@@ -1583,11 +2143,17 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
       const card = document.getElementById("pr-" + k);
       const chk = document.getElementById("prc-" + k);
       if (card) card.classList.toggle("done", !!done);
-      if (chk) chk.textContent = done ? "✓" : "○";
+      if (chk) {
+        const want = done ? "1" : "0";
+        if (chk.dataset.done !== want) {
+          chk.dataset.done = want;
+          chk.innerHTML = done ? ICONS.check : ICONS.circle;
+        }
+      }
     }
   };
 
-  // Allow dragging the window via JS bridge fallback on the header & sidebar brand
+  // Drag window smoothly via JS bridge fallback on the header & sidebar brand
   document.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
     if (!e.target || !e.target.closest) return;
@@ -1596,7 +2162,6 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     post("window_drag");
   });
 
-  // Notify Python bridge when page is ready
   window.addEventListener("DOMContentLoaded", () => post("ready"));
 </script>
 </body>

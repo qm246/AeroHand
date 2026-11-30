@@ -8228,3 +8228,28 @@ def test_ui_control_center_pro_max_accessibility_and_passive_controls():
         "p2-prog-fill",
     ):
         assert f'id="{elem_id}"' in cc_html, f"Missing passive UI element #{elem_id}"
+
+
+def test_p3_p4_ml_scripts_cli_help_and_import_health():
+    """All P3-P4 training, auditing, recall, sealing, and promotion CLI scripts must parse `--help`
+    cleanly without circular-import errors or argparse format crashes."""
+    import subprocess
+    import sys
+
+    scripts_dir = Path(__file__).resolve().parent.parent / "scripts"
+    for name in (
+        "train_tcn.py",
+        "seal_heldout.py",
+        "eval_event_recall.py",
+        "replay_eval.py",
+        "check_onnx_promotion.py",
+        "data_audit.py",
+        "domain_check.py",
+    ):
+        res = subprocess.run(
+            [sys.executable, str(scripts_dir / name), "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0, f"{name} --help failed:\n{res.stderr}"

@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from aerohand.core.types import ALL_POSE_NAMES as _PRELOAD_CORE  # noqa: F401
 from aerohand.ml.recording_io import assert_not_heldout, collect_json_paths, sha256_file
 
 MANIFEST_NAME = "sealed_manifest.json"

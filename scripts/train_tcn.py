@@ -26,6 +26,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import math
 import subprocess
@@ -1589,14 +1590,16 @@ def train_and_export(args: argparse.Namespace) -> Dict[str, Any]:
     onnx_fp = out_dir / f"{args.name}.onnx"
 
     dummy = torch.zeros(1, args.seq_len, feat_dim, dtype=torch.float32)
-    torch.onnx.export(
-        model,
-        dummy,
-        str(onnx_fp),
-        input_names=["input"],
-        output_names=["logits"],
-        opset_version=17,
-    )
+    export_kwargs: Dict[str, Any] = {
+        "input_names": ["input"],
+        "output_names": ["logits"],
+        "opset_version": 17,
+    }
+    if "dynamo" in inspect.signature(torch.onnx.export).parameters:
+        # Use single-file legacy TorchScript ONNX exporter so exported weights stay embedded inside
+        # `.onnx` (matching SHA-256 provenance hashing) and never require `onnxscript` on PyTorch 2.9+.
+        export_kwargs["dynamo"] = False
+    torch.onnx.export(model, dummy, str(onnx_fp), **export_kwargs)
 
     # Verify ONNX Runtime parity across up to 256 validation samples (V051-10)
     opts = ort.SessionOptions()
@@ -1780,7 +1783,7 @@ def main() -> None:
         "--ab-eval-negatives",
         nargs="*",
         default=None,
-        help="Optional offline negative recordings used to compute FT/hour & 95% UCB per A/B seed",
+        help="Optional offline negative recordings used to compute FT/hour & 95%% UCB per A/B seed",
     )
     p.add_argument(
         "--data-root",

@@ -8289,3 +8289,127 @@ def test_cli_api_request_bypasses_http_proxy(tmp_path: Path, monkeypatch):
         assert res["ok"] is True and res["tracking"] is True
     finally:
         srv.stop()
+
+
+def test_passive_recording_suppresses_actions_audio_dictation_and_overlays(tmp_path: Path):
+    """During passive recording, OS/internal actions, audio, dictation, lerp, and screen overlays are silenced."""
+    from aerohand.core.types import CursorOutput, HandOutput, PoseOutput
+    from aerohand.runtime import AeroHandRuntime
+
+    cfg = load_config()
+    cfg["audio"]["enabled"] = False
+    cfg["api"]["enabled"] = False
+    rt = AeroHandRuntime(cfg, dry_run=False)
+
+    # Pre-populate stale overlay fields on snapshot before starting passive recording
+    with rt._snapshot_lock:
+        rt._snapshot.palm_wheels = [{"hand": "Left", "state": "active"}]
+        rt._snapshot.palm_wheel_state = "active"
+        rt._snapshot.palm_wheel_progress = 0.9
+        rt._snapshot.window_tile_preview = {"direction": "left", "x": 0.0, "y": 28.0, "w": 720.0, "h": 872.0}
+        rt._snapshot.spaces_nav_preview = "left"
+        rt._snapshot.active_hint = "click"
+        rt._snapshot.active_hint_text = "Left Click"
+        rt._snapshot.warning = {"level": "warning", "code": "low_light"}
+
+    rt.passive_start(tmp_path / "p2")
+    try:
+        assert rt.dry_run is True
+        snap = rt.get_snapshot()
+        assert snap.palm_wheels == []
+        assert snap.palm_wheel_state == "inactive"
+        assert snap.palm_wheel_progress == 0.0
+        assert snap.window_tile_preview is None
+        assert snap.spaces_nav_preview is None
+        assert snap.active_hint is None
+        assert snap.active_hint_text is None
+        assert snap.warning is None
+
+        left_pw = HandOutput(
+            hand="Left",
+            cursor=CursorOutput(hand="Left", x=120.0, y=200.0),
+            pose=PoseOutput(
+                hand="Left",
+                palm_wheel_state="active",
+                palm_wheel_progress=1.0,
+                palm_wheel_press_event="down",
+                palm_wheel_action="toggle_pause",
+            ),
+        )
+        left_pw_siri = HandOutput(
+            hand="Left",
+            cursor=CursorOutput(hand="Left", x=120.0, y=200.0),
+            pose=PoseOutput(
+                hand="Left",
+                palm_wheel_state="confirmed",
+                palm_wheel_progress=1.0,
+                palm_wheel_press_event="up",
+                palm_wheel_action="siri_listen",
+            ),
+        )
+        right_act = HandOutput(
+            hand="Right",
+            cursor=CursorOutput(hand="Right", x=400.0, y=320.0, is_pointing=True, is_valid=True),
+            pose=PoseOutput(
+                hand="Right",
+                pose=PoseName.THUMB_MIDDLE_PINCH,
+                active_pose=PoseName.THUMB_MIDDLE_PINCH,
+                is_clicking=True,
+                click_count=1,
+                dictation_just_started=True,
+                window_tile_preview_direction="left",
+                spaces_nav_preview_direction="right",
+            ),
+        )
+
+        audio_calls = []
+        dictation_calls = []
+        rt.audio.play_wheel_tick = lambda: audio_calls.append("wheel_tick")
+        rt.audio.play_click_up = lambda: audio_calls.append("click_up")
+        rt.dictation.start = lambda **kw: dictation_calls.append(kw) or True
+        prev_action = rt._last_action_text
+        prev_seq = rt._click_seq
+        with rt._lerp_lock:
+            rt._lerp_active = True
+
+        hint1 = rt._dispatch_actions([left_pw, right_act], right_act, 1000.0)
+        hint2 = rt._dispatch_actions([left_pw_siri, right_act], right_act, 1033.0)
+        assert hint1 is None and hint2 is None
+        assert rt._paused is False
+        assert rt._last_action_text == prev_action
+        assert rt._click_seq == prev_seq
+        assert audio_calls == []
+        assert dictation_calls == []
+        assert rt._lerp_active is False
+
+        warn = {"level": "warning", "code": "low_light"}
+        ov_on = rt._build_overlay_snapshot_fields(
+            [left_pw, right_act],
+            right_act,
+            "click",
+            warn,
+            passive_active=True,
+        )
+        assert ov_on["palm_wheels"] == []
+        assert ov_on["palm_wheel_state"] == "inactive"
+        assert ov_on["palm_wheel_progress"] == 0.0
+        assert ov_on["window_tile_preview"] is None
+        assert ov_on["spaces_nav_preview"] is None
+        assert ov_on["active_hint"] is None
+        assert ov_on["active_hint_text"] is None
+        assert ov_on["warning"] is None
+
+        ov_off = rt._build_overlay_snapshot_fields(
+            [left_pw, right_act],
+            right_act,
+            "click",
+            warn,
+            passive_active=False,
+        )
+        assert len(ov_off["palm_wheels"]) == 1
+        assert ov_off["window_tile_preview"] is not None
+        assert ov_off["spaces_nav_preview"] == "right"
+        assert ov_off["active_hint"] == "click"
+        assert ov_off["warning"] == warn
+    finally:
+        rt.passive_stop()

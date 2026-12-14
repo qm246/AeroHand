@@ -1040,6 +1040,15 @@ class AeroHandRuntime:
             self._snapshot.passive = status
             self._snapshot.dry_run = bool(self.dry_run)
             self._snapshot.last_action = self._last_action_text
+            if status.get("active"):
+                self._snapshot.palm_wheel_state = "inactive"
+                self._snapshot.palm_wheel_progress = 0.0
+                self._snapshot.palm_wheels = []
+                self._snapshot.window_tile_preview = None
+                self._snapshot.spaces_nav_preview = None
+                self._snapshot.active_hint = None
+                self._snapshot.active_hint_text = None
+                self._snapshot.warning = None
         return status
 
     def passive_start(
@@ -1073,6 +1082,8 @@ class AeroHandRuntime:
         if self._passive_saved_dry_run is None:
             self._passive_saved_dry_run = bool(self.dry_run)
         self.set_dry_run(True)
+        with self._lerp_lock:
+            self._lerp_active = False
 
         with self._passive_lock:
             self.passive_recorder = PassiveIdleRecorder(
@@ -1569,10 +1580,91 @@ class AeroHandRuntime:
 
         return False
 
+    def _build_overlay_snapshot_fields(
+        self,
+        outputs: List[HandOutput],
+        primary: Optional[HandOutput],
+        active_hint: Optional[str],
+        warn_dict: Optional[Dict[str, Any]],
+        *,
+        passive_active: bool,
+    ) -> Dict[str, Any]:
+        """Build transient screen-overlay fields for `RuntimeSnapshot`, silenced during passive capture."""
+        if passive_active:
+            return {
+                "palm_wheel_state": "inactive",
+                "palm_wheel_progress": 0.0,
+                "palm_wheels": [],
+                "window_tile_preview": None,
+                "spaces_nav_preview": None,
+                "active_hint": None,
+                "active_hint_text": None,
+                "warning": None,
+            }
+
+        pw_payloads: List[Dict[str, Any]] = []
+        for ho in outputs:
+            po = ho.pose
+            if po.palm_wheel_state != "inactive":
+                pw_payloads.append(
+                    {
+                        "hand": ho.hand,
+                        "state": po.palm_wheel_state,
+                        "progress": round(po.palm_wheel_progress, 3),
+                        "selected_finger": po.palm_wheel_selected_finger,
+                        "menu_path": po.palm_wheel_menu_path,
+                        "menu_label": po.palm_wheel_menu_label,
+                        "slots": po.palm_wheel_slots,
+                        "palm_center": (
+                            po.palm_wheel_finger_positions.get("palmCenter")
+                            if po.palm_wheel_finger_positions
+                            else None
+                        ),
+                        "cursor_x": round(self._screen_ox + ho.cursor.x, 1),
+                        "cursor_y": round(self._screen_oy + ho.cursor.y, 1),
+                    }
+                )
+
+        wt_preview: Optional[Dict[str, Any]] = None
+        if primary is not None and primary.pose.window_tile_preview_direction:
+            px_abs = self._screen_ox + primary.cursor.x
+            py_abs = self._screen_oy + primary.cursor.y
+            vis_rect = self.screen_geom.target_display_for((px_abs, py_abs)).visible_tuple()
+            rect = compute_tile_rect(
+                primary.pose.window_tile_preview_direction,
+                vis_rect,
+            )
+            if rect is not None:
+                wt_preview = {
+                    "direction": primary.pose.window_tile_preview_direction,
+                    "x": round(rect[0], 1),
+                    "y": round(rect[1], 1),
+                    "w": round(rect[2], 1),
+                    "h": round(rect[3], 1),
+                }
+
+        return {
+            "palm_wheel_state": primary.pose.palm_wheel_state if primary is not None else "inactive",
+            "palm_wheel_progress": primary.pose.palm_wheel_progress if primary is not None else 0.0,
+            "palm_wheels": pw_payloads,
+            "window_tile_preview": wt_preview,
+            "spaces_nav_preview": (
+                primary.pose.spaces_nav_preview_direction if primary is not None else None
+            ),
+            "active_hint": active_hint,
+            "active_hint_text": format_live_hint_toast(active_hint, self.config),
+            "warning": warn_dict,
+        }
+
     def _dispatch_actions(self, outputs: List[HandOutput], primary: Optional[HandOutput], ts_ms: float) -> Optional[str]:
         """Dispatch OS events for Palm Wheels (both hands), Zoom, and primary cursor/gestures."""
         active_hint: Optional[str] = None
         now_ms = float(ts_ms)
+
+        if self.passive_recorder is not None:
+            with self._lerp_lock:
+                self._lerp_active = False
+            return None
 
         # Level-triggered max-drag check runs BEFORE any early return (even when primary is None)
         if self._drag_started_ms is not None and (now_ms - self._drag_started_ms) > self.max_drag_duration_ms:
@@ -2025,7 +2117,13 @@ class AeroHandRuntime:
                         cal_hand.world_landmarks if cal_hand is not None else None,
                         cal_hand.handedness if cal_hand is not None else "Right",
                     )
-                active_hint = self._dispatch_actions(outputs, primary, frame_wall_ms)
+                passive_active = pr_live is not None
+                if passive_active:
+                    with self._lerp_lock:
+                        self._lerp_active = False
+                    active_hint = None
+                else:
+                    active_hint = self._dispatch_actions(outputs, primary, frame_wall_ms)
                 self._enforce_input_safety(frame_wall_ms)
 
                 t_ren0 = time.perf_counter()
@@ -2057,49 +2155,6 @@ class AeroHandRuntime:
                 timing.headroom_ms = max(0.0, timing.frame_budget_ms - timing.total_ms)
                 timing.utilization_pct = min(100.0, (timing.total_ms / timing.frame_budget_ms) * 100.0)
 
-                # Build Palm Wheel payloads for On-Screen Radial Overlay
-                pw_payloads: List[Dict[str, Any]] = []
-                for ho in outputs:
-                    po = ho.pose
-                    if po.palm_wheel_state != "inactive":
-                        pw_payloads.append(
-                            {
-                                "hand": ho.hand,
-                                "state": po.palm_wheel_state,
-                                "progress": round(po.palm_wheel_progress, 3),
-                                "selected_finger": po.palm_wheel_selected_finger,
-                                "menu_path": po.palm_wheel_menu_path,
-                                "menu_label": po.palm_wheel_menu_label,
-                                "slots": po.palm_wheel_slots,
-                                "palm_center": (
-                                    po.palm_wheel_finger_positions.get("palmCenter")
-                                    if po.palm_wheel_finger_positions
-                                    else None
-                                ),
-                                "cursor_x": round(self._screen_ox + ho.cursor.x, 1),
-                                "cursor_y": round(self._screen_oy + ho.cursor.y, 1),
-                            }
-                        )
-
-                # Build Window Tile Ghost Preview payload (in Quartz global coordinates on active display)
-                wt_preview: Optional[Dict[str, Any]] = None
-                if primary is not None and primary.pose.window_tile_preview_direction:
-                    px_abs = self._screen_ox + primary.cursor.x
-                    py_abs = self._screen_oy + primary.cursor.y
-                    vis_rect = self.screen_geom.target_display_for((px_abs, py_abs)).visible_tuple()
-                    rect = compute_tile_rect(
-                        primary.pose.window_tile_preview_direction,
-                        vis_rect,
-                    )
-                    if rect is not None:
-                        wt_preview = {
-                            "direction": primary.pose.window_tile_preview_direction,
-                            "x": round(rect[0], 1),
-                            "y": round(rect[1], 1),
-                            "w": round(rect[2], 1),
-                            "h": round(rect[3], 1),
-                        }
-
                 warn_dict = (
                     {"level": self.engine.last_warning.level, "code": self.engine.last_warning.code}
                     if self.engine.last_warning is not None
@@ -2114,6 +2169,14 @@ class AeroHandRuntime:
                 cls_tel = self.classifier_telemetry()
                 if warn_dict is None and cls_tel.get("fell_back") and cls_tel.get("fallback_reason"):
                     warn_dict = {"level": "warning", "code": str(cls_tel["fallback_reason"])}
+
+                overlay_fields = self._build_overlay_snapshot_fields(
+                    outputs,
+                    primary,
+                    active_hint,
+                    warn_dict,
+                    passive_active=passive_active,
+                )
 
                 dict_status = self.dictation.status_dict()
                 refusal_code: Optional[str] = None
@@ -2156,18 +2219,9 @@ class AeroHandRuntime:
                     is_scrolling=primary.pose.is_scrolling if primary is not None else False,
                     is_grabbing=primary.pose.is_grabbing if primary is not None else False,
                     is_zooming=self.engine.last_zoom.is_zooming,
-                    palm_wheel_state=primary.pose.palm_wheel_state if primary is not None else "inactive",
-                    palm_wheel_progress=primary.pose.palm_wheel_progress if primary is not None else 0.0,
-                    palm_wheels=pw_payloads,
-                    window_tile_preview=wt_preview,
-                    spaces_nav_preview=(
-                        primary.pose.spaces_nav_preview_direction if primary is not None else None
-                    ),
-                    active_hint=active_hint,
-                    active_hint_text=format_live_hint_toast(active_hint, self.config),
+                    **overlay_fields,
                     refusal_code=refusal_code,
                     refusal_reason=refusal_reason,
-                    warning=warn_dict,
                     dictation=dict_status,
                     timing=timing.to_dict(),
                     vitals=self.vitals_mon.read().to_dict(),

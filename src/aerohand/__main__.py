@@ -125,8 +125,8 @@ def _run_standalone(argv: list[str]) -> None:
     parser.add_argument(
         "--passive-max-daily-mb",
         type=float,
-        default=256.0,
-        help="Daily disk cap (MB) for --passive-record chunks (default: 256)",
+        default=1024.0,
+        help="Daily disk cap (MB) for --passive-record chunks (default: 1024)",
     )
     parser.add_argument("--no-audio", action="store_true", help="Disable click sound effects")
     parser.add_argument("--no-typing-guard", action="store_true", help="Disable Typing Guard (debug only)")

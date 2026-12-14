@@ -866,7 +866,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
             <div class="stat">
               <label id="p2-lbl-disk">Dung lượng hôm nay</label>
               <div class="val" id="p2-val-disk">0.0 MB</div>
-              <div class="sub" id="p2-sub-disk">/ 256 MB cap</div>
+              <div class="sub" id="p2-sub-disk">/ 1024 MB cap</div>
             </div>
           </div>
 
@@ -1697,7 +1697,7 @@ aerohand://open   |   aerohand://tracking/on   |   aerohand://tracking/off   |  
     const marks = Number(pas.deliberate_marks_count || 0);
     const bufSamples = Number(pas.buffered_samples || 0);
     const usedMb = Number(pas.daily_mb_used || 0);
-    const maxMb = Number(pas.max_daily_mb || 256);
+    const maxMb = Number(pas.max_daily_mb || 1024);
     const pct = Math.min(100, Math.round((totH / targetH) * 100));
 
     // Sidebar REC badge

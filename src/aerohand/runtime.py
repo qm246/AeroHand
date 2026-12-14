@@ -196,7 +196,7 @@ class AeroHandRuntime:
         camera_index: Optional[int] = None,
         collect_dir: Optional[str | Path] = None,
         passive_record_dir: Optional[str | Path] = None,
-        passive_max_daily_mb: float = 256.0,
+        passive_max_daily_mb: float = 1024.0,
         render_hud_frames: bool = False,
         on_show_window: Optional[Callable[[], None]] = None,
         on_toggle_camera_hud: Optional[Callable[[], None]] = None,

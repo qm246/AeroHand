@@ -1292,7 +1292,7 @@ class PassiveIdleRecorder:
 
     - Writes bounded schema-v2 JSON chunks to `out_dir` (never buffers an entire multi-hour session in RAM).
     - Increments `segment_id` whenever a same-hand timestamp gap exceeds `max_gap_ms` (default 100 ms).
-    - Enforces a per-day disk cap (`max_daily_mb`, default 256 MB) across today's passive chunks.
+    - Enforces a per-day disk cap (`max_daily_mb`, default 1024 MB) across today's passive chunks.
     - Tracks `deliberate_marks_ms` (ONLY for deliberate gestures, NEVER false triggers) and excludes
       `+/- mark_half_window_ms` (default +/- 1.5 s) from accumulated `hand_present_idle_hours`.
     """
@@ -1304,7 +1304,7 @@ class PassiveIdleRecorder:
         session_meta: Optional[Dict[str, Any]] = None,
         default_subject: str = DEFAULT_COLLECTOR_SUBJECT,
         chunk_max_frames: int = 1800,
-        max_daily_mb: float = 256.0,
+        max_daily_mb: float = 1024.0,
         mark_half_window_ms: float = 1500.0,
         max_gap_ms: float = 100.0,
         now_fn: Optional[Callable[[], float]] = None,

@@ -1,7 +1,7 @@
 # Kiến Trúc Hệ Thống AeroHand (v0.5.3)
 
 ## 1. Mục tiêu thiết kế
-Kết hợp **thuật toán công thái học & trải nghiệm UX hoàn chỉnh** của `andrewslabmd/airpoint-sdk` (Apache-2.0) với **nền tảng an toàn macOS bản địa, tiêu thụ tài nguyên thấp và kỷ luật đánh giá ML** từ `GestureCtl` trong một ứng dụng macOS gọn nhẹ chạy hoàn toàn bằng Python + PyObjC + `WKWebView` bản địa (không cần Electron/Node).
+Kết hợp **thuật toán công thái học & trải nghiệm UX hoàn chỉnh** của `andrewslabmd/airpoint-sdk` (Apache-2.0) với **nền tảng an toàn macOS bản địa, tiêu thụ tài nguyên thấp và kỷ luật đánh giá ML** từ `GestureCtl` trong một ứng dụng macOS gọn nhẹ chạy hoàn toàn bằng Python + PyObjC + `WKWebView` bản địa (không cần Electron/Node). Ứng dụng `AeroHand.app` khởi động qua **launcher Mach-O bản địa bằng Rust** không phụ thuộc crate ngoài (`native/aerohand-launcher/`, tính năng `embed-python` kèm dự phòng trình biên dịch C trong `scripts/build_macos_app.py`), kiêm bộ lệnh CLI siêu nhanh `--fast-*` (~2 ms, không cần khởi chạy Python).
 
 ---
 
@@ -26,9 +26,11 @@ HandCursorEngine (`src/aerohand/core/engine.py`)
   │      • Mặc định: `Heuristic3DPinchClassifier` (khoảng cách 3D trong `palm_frame`)
   │      • Nâng cấp: `ONNXPinchClassifier` (Causal 1D-TCN, seq_len=5, tự nhận diện
   │                  `invariant348` 348 chiều bất biến 3D hoặc `airmouse885` 885 chiều)
+  │      • Đóng băng P0 (`v0.5.3-p0-freeze`): `GuardedClassifier.predict_only_pose` cô lập `spaces_nav` ở mọi chế độ
+  │        `heuristic`/`shadow`/`veto`, vẫn nuôi bộ đệm 5 khung ONNX và gia hạn 3 khung cho giữ thân ngón (`used_shaft=True`).
   ├─ 6. PoseStateMachine (ngưỡng Schmitt bất đối xứng từng pose + chuyển Tap → Hold)
   ├─ 7. Bộ điều khiển hành động:
-  │      • ScrollController (khóa trục X/Y + quán tính độc lập tốc độ khung hình)
+  │      • ScrollController (khóa trục X/Y + ngưỡng tách chuột phải/cuộn 38 px + quán tính độc lập tốc độ khung hình)
   │      • SpacesNavController (`thumb_pinky_base` + vuốt 20px)
   │      • WindowTileController (`thumb_pinky_pinch` + vuốt 20px, xem trước trước khi thả)
   │      • ZoomController (chụm 2 tay kéo giãn / thu lại)
@@ -41,8 +43,10 @@ Tầng macOS Bản Địa (`src/aerohand/platform/`) & Giao Diện (`src/aerohan
   ├─ Quartz `CGEventPost` (Click, Drag, 2D Scroll có ScrollPhase + MomentumPhase, Media/Volume)
   ├─ Accessibility `AXUIElement` Window Tiling (hỗ trợ đa màn hình + animation mượt)
   ├─ VoiceDictationController (`SFSpeechRecognizer` local `vi-VN`/`en-US` + chèn UTF-8 an toàn)
-  ├─ Per-App Profiles (theo dõi `frontmostApplication` bundle ID) + Local HTTP API (`127.0.0.1:17420`)
-  ├─ Control Center 8 tab (`NSWindow` + `WKWebView`, song ngữ Việt/Anh `i18n`)
+  ├─ Native Rust Mach-O Launcher & Fast CLI (`native/aerohand-launcher/`: `--fast-status`, `--fast-passive-*`, `--fast-passive-scan`, `--fast-tracking`, `--fast-recenter`)
+  ├─ Per-App Profiles (`frontmostApplication` bundle ID) + Local HTTP API (`127.0.0.1:17420`, gồm `/api/passive/{status,start,stop,mark}`)
+  ├─ Passive Negative Recorder (Menu Bar `● REC`, ghi nền dry-run vào `data/passive_dev` / `data/passive_heldout` + đánh dấu `±1.5s`)
+  ├─ Control Center 8 tab (`NSWindow` + `WKWebView`, UI/UX Pro Max chuẩn WCAG AA, icon SVG, `Cmd+1..8`, song ngữ Việt/Anh `i18n`, thu 19 bước 21k)
   ├─ Screen Overlay trong suốt click-through (`overlay.html`: Palm Wheel 5 cánh, Click Pulse, Tile Preview, Toasts)
   └─ Hover-Fade Floating Camera HUD (`HoverCameraView` + `objc.autorelease_pool()`)
 ```

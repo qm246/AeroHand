@@ -4,7 +4,11 @@
 
 **Low-latency, touchless macOS hand controller — 100% on-device.**
 
-[🇻🇳 Tiếng Việt](../README.md) · 🇺🇸 **English** · [📐 Architecture](./ARCHITECTURE.md)
+[🇻🇳 Tiếng Việt](../README.md) · 🇺🇸 **English** · [📐 Architecture](./ARCHITECTURE.md) · [📊 ML Evaluation](./ML_EVALUATION.md)
+
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-teal.svg)](../LICENSE)
+[![Platform: macOS Apple Silicon](https://img.shields.io/badge/macOS-Apple%20Silicon-blue.svg)](#quick-start-macos-apple-silicon)
+[![Version: v0.5.3](https://img.shields.io/badge/Version-0.5.3-emerald.svg)](#)
 
 </div>
 
@@ -15,6 +19,15 @@
 - **GestureCtl's native macOS safety & ML discipline**: Quartz `CGEventPost` injection, zero-Input-Monitoring **Typing Guard**, `release_all()` failsafe, 8 FPS Idle Throttle, AM-7 filter gap reset, Gram-Schmidt 3D `palm_frame`, zero-leak MediaPipe CPU XNNPACK default on macOS, and pluggable **Heuristic 3D → Self-Trained ONNX 1D-TCN** (`invariant348` / `airmouse885`).
 
 > **License & Clean-Room Note**: Apache-2.0 ([`LICENSE`](../LICENSE), [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)). Contains zero proprietary AirMouse model weights or extracted commercial assets.
+
+---
+
+## Highlights (v0.5.3)
+
+- **Native Dark Glass Control Center (`WKWebView` + UI/UX Pro Max) & 4-Layer Overlay**: 8-tab desktop UI built with WCAG AA dark tokens, unified SVG icons, `:focus-visible`, `prefers-reduced-motion`, `Cmd+1..8` tab switching, zero DOM thrash, live `"Why didn't it trigger?"` telemetry, instant `vi`↔`en` switching, and a self-healing 4-layer transparent overlay (Palm Wheel, Click Pulse, Window Tile ghost preview, smart toasts).
+- **1-Click Passive Negative Recorder**: background dry-run recording directly to `data/passive_dev` / `data/passive_heldout` from Dashboard, ML Studio, Menu Bar (`● REC`), or `/api/passive/{status,start,stop,mark}`, complete with `±1.5s` deliberate-gesture exclusion markers.
+- **Zero-Dependency Rust Mach-O Launcher & Fast CLI Helper (`native/aerohand-launcher/`)**: embeds the Python runtime for `AeroHand.app` (with automatic C fallback in `scripts/build_macos_app.py`) and exposes ~2 ms zero-Python `--fast-*` commands (`--fast-status`, `--fast-passive-status`, `--fast-passive-start/stop/mark`, `--fast-passive-scan`, `--fast-tracking`, `--fast-recenter`).
+- **P0-Frozen ML Pipeline (`v0.5.3-p0-freeze`)**: 19-step / 21k guided protocol, `38 px` right-click/scroll split, `dynamo=False` single-file ONNX export (PyTorch 2.9+ compatible), verified M1 CPU single-thread ONNX p95 of **`0.141 ms`** (`invariant348`) / **`0.293 ms`** (`airmouse885`) against the `< 3.0 ms` gate, and 4-stage rollout (`heuristic` → `shadow` → `veto` → `onnx`) gated by `scripts/check_onnx_promotion.py`.
 
 ---
 
@@ -43,7 +56,10 @@
 git clone https://github.com/qm246/AeroHand.git
 cd AeroHand
 uv sync --extra dev
-uv run pytest -q
+uv run ruff check src tests scripts
+uv run pytest -q                              # 261 tests (i18n, WebView JS syntax, scripts)
+cargo test --locked --manifest-path native/aerohand-launcher/Cargo.toml
+cargo clippy --locked --manifest-path native/aerohand-launcher/Cargo.toml --all-targets -- -D warnings
 uv run python scripts/build_macos_app.py
 open ~/Desktop/AeroHand.app
 ```
@@ -55,10 +71,16 @@ uv run aerohand tracking on | off
 uv run aerohand settings set cursor.sensitivity 2.4
 uv run aerohand vitals --json
 uv run aerohand see
+
+# Zero-Python Rust fast CLI helper (~2 ms)
+~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-status
+~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-passive-status
+~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-passive-scan data/passive_dev
 ```
 
-Train your own ONNX 1D-TCN from recorded sessions:
+Train your own ONNX 1D-TCN from recorded sessions (`dynamo=False` single-file ONNX export) and verify promotion readiness:
 ```bash
 uv sync --extra train
-uv run python scripts/train_tcn.py --sessions data/sessions --out-dir models --feature-set invariant348
+uv run python scripts/train_tcn.py --sessions data/sessions --out-dir models --feature-set invariant348 --loss focal --augment
+uv run python scripts/check_onnx_promotion.py --stage veto --metrics models/metrics.json --sealed-eval runs/sealed_heldout_eval.json --model models/aerohand_tcn.onnx --normalizer models/aerohand_tcn_normalizer.json
 ```

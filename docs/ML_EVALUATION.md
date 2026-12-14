@@ -221,3 +221,18 @@ Mọi lỗi `B1`–`B5` đều được tái hiện bằng test đỏ trên `56f
 - **Chống ghi đè cấu hình khi đang nạp ONNX nền (`V053-04` / B4)**: khi luồng `_swap_classifier_async` còn sống mà có thay đổi cấu hình classifier → bỏ qua nhánh in-place để đi qua rebuild (tăng `_classifier_swap_gen`), loại bỏ hoàn toàn thế hệ nạp cũ.
 - **Chặn rào held-out hỏng im lặng (`V053-05` / B5)**: gom bộ đọc chung `read_sealed_manifest_hashes` tại `aerohand/ml/recording_io.py`, `raise ValueError` kèm đường dẫn nếu `sealed_manifest.json` lỗi JSON hoặc có `0` mã SHA-256 hợp lệ.
 - **Nghiệm thu macOS M1 Pro**: `ruff` 0 lỗi, **199 passed**, i18n `vi`↔`en` khớp `15/15`, `D-dev` giữ nguyên **4 FT** (`32,33/h`, UCB `73,99/h`), `T-dev` giữ nguyên **17 FT** (`100,60/h`, UCB `150,89/h`), positives cục bộ giữ nguyên (`145s: 4 fr/1 bout`; `250s: 177 fr/28 bouts`).
+
+### Đóng băng P0 (`v0.5.3-p0-freeze`) & Xác minh End-to-End Pipeline P3–P4
+
+1. **Đóng băng P0 (`303c84e`, tag `v0.5.3-p0-freeze`)**:
+   - Truyền `predict_only_pose` qua `GuardedClassifier` ở cả 3 chế độ `heuristic` / `shadow` / `veto` (giữ cô lập latch và lịch sử của các pose khác trong `spaces_only_mode`, đồng thời vẫn nuôi bộ đệm 5 khung ONNX).
+   - Gia hạn `3` khung (`shaft_grace`) cho pose đang giữ ổn định bằng thân ngón (`used_shaft=True`, `latch_age >= 200 ms`) khi `shaft_eligible` nhiễu ngắn 1–3 khung; tự nhả các latch ngoài mục tiêu khi ở `spaces_only_mode`.
+   - Đồng bộ giao thức thu thập hướng dẫn lên **19 bước** (bổ sung biến thể chụm đầu ngón & gập cạnh út), cập nhật lời nhắc ngưỡng `38 px`, thống nhất mục tiêu **21.000 khung**.
+   - Kết quả nghiệm thu tại mốc đóng băng: `D-dev = 3 FT (Tier A = 0)`, `P-trk = 5 FT`, `T-dev = 25 FT (spaces_nav = 0)`, `Recall #2 = 32/35 (91,4%)`.
+2. **Ghi âm tính thụ động 1 chạm (`2589f99`)**:
+   - Hỗ trợ thu P2 (`data/passive_dev`, mục tiêu `1,5–2,0 giờ` `hand_present`) và P4 (`data/passive_heldout`, đề xuất `≥ 3,2 giờ` trước khi niêm phong bằng `scripts/seal_heldout.py`) ngay trên Control Center / Menu Bar (`● REC`) / API `/api/passive/*`, kèm công cụ quét nhanh ngoại tuyến `~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-passive-scan`.
+3. **Diễn tập End-to-End Pipeline P3–P4 (`3ca0786`)**:
+   - Khắc phục xuất ONNX 1 tệp tương thích PyTorch 2.9+ (`dynamo=False` trong `scripts/train_tcn.py`), sửa thứ tự import vòng ở `scripts/seal_heldout.py` và escape `95%% UCB` trong `scripts/train_tcn.py --help`.
+   - Xác minh chạy thông suốt trên Apple M1 MPS từ huấn luyện → xuất ONNX parity (`max_diff <= 2.86e-06`) → `eval_event_recall.py --compare-veto` → `seal_heldout.py` → `replay_eval.py --heldout` → `check_onnx_promotion.py --stage veto`.
+   - Độ trễ ONNX Runtime CPU đơn luồng đo trên Apple M1: **`0,141 ms` p95** (`invariant348`, 862 KiB) và **`0,293 ms` p95** (`airmouse885`, 1,67 MiB) — thấp hơn ~20× so với cổng `< 3,0 ms`.
+   - Trạng thái kiểm thử hiện tại: **261 pytest passed**, **4 cargo tests passed**, `ruff` & `cargo clippy --all-targets -- -D warnings` 0 lỗi/cảnh báo.

@@ -12,7 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4
-      - name: Install dependencies
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Install Python dependencies
         run: uv sync --extra dev
-      - name: Run unit tests
+      - name: Lint Python (ruff)
+        run: uv run ruff check src tests scripts
+      - name: Run Python tests (pytest)
         run: uv run pytest -q
+      - name: Lint Rust launcher (clippy)
+        run: cargo clippy --locked --manifest-path native/aerohand-launcher/Cargo.toml --all-targets -- -D warnings
+      - name: Run Rust launcher tests
+        run: cargo test --locked --manifest-path native/aerohand-launcher/Cargo.toml

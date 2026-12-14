@@ -24,7 +24,9 @@
 
 ## Tính năng nổi bật (v0.5.3)
 
-- **Giao diện macOS Dark Glass bản địa (`WKWebView` + Menu Bar)**: 8 tab chuyên biệt (*Tổng quan*, *Cử chỉ*, *Con trỏ & Cuộn*, *Palm Wheel*, *Camera & HUD*, *Giọng nói & API*, *Dữ liệu ML*, *Hướng dẫn tương tác* kèm **Wizard hiệu chỉnh cá nhân 7 bước** có bước **Chụm lỏng 1–2 cm**), dòng trạng thái trực tiếp **"Vì sao không kích hoạt?"**, **hỗ trợ song ngữ Tiếng Việt (mặc định) ↔ English** đổi tức thì, tải nhẹ 5 Hz khi ẩn cửa sổ và lưu cấu hình có debounce 500 ms.
+- **Giao diện macOS Dark Glass bản địa (`WKWebView` + Menu Bar — UI/UX Pro Max)**: 8 tab chuyên biệt (*Tổng quan*, *Cử chỉ*, *Con trỏ & Cuộn*, *Palm Wheel*, *Camera & HUD*, *Giọng nói & API*, *Dữ liệu ML*, *Hướng dẫn tương tác* kèm **Wizard hiệu chỉnh cá nhân 7 bước** có bước **Chụm lỏng 1–2 cm**), bảng màu tối đạt chuẩn WCAG AA, hệ thống icon SVG sắc nét, hỗ trợ `:focus-visible`, `prefers-reduced-motion`, phím tắt chuyển tab `Cmd+1..8`, cập nhật DOM chọn lọc không thrash, dòng trạng thái trực tiếp **"Vì sao không kích hoạt?"**, và **hỗ trợ song ngữ Tiếng Việt (mặc định) ↔ English** đổi tức thì (5 Hz khi ẩn cửa sổ, lưu cấu hình có debounce 500 ms).
+- **Ghi âm tính thụ động 1 chạm (Passive Negative Recorder)**: ghi nền chế độ dry-run trực tiếp vào `data/passive_dev` / `data/passive_heldout` từ tab *Tổng quan*, *Dữ liệu ML*, Menu Bar (`● REC`) hoặc API `/api/passive/{status,start,stop,mark}`, kèm nút đánh dấu cử chỉ cố ý (`±1.5s`) để loại trừ sạch.
+- **Launcher Mach-O bản địa bằng Rust (`native/aerohand-launcher/`)**: không phụ thuộc crate ngoài, nhúng trực tiếp Python runtime cho `AeroHand.app` (tự dự phòng trình biên dịch C trong `scripts/build_macos_app.py`), đồng thời cung cấp bộ lệnh CLI siêu nhanh `--fast-*` phản hồi ~2 ms không cần khởi chạy Python.
 - **4 lớp Overlay nổi đa màn hình tự phục hồi (`ScreenGeometry` + `WKNavigationDelegate` reload)**:
   - Đĩa tròn **Palm Wheel 5 cánh** kèm breadcrumb menu con (đồng bộ `overlay_ready`, chống rebuild khi đổi Space/Dock).
   - Vòng sóng **Click Pulse** ngay tại con trỏ khi Click / Double-Click / Chuột phải / Drag.
@@ -34,7 +36,7 @@
 - **Chia cửa sổ chuẩn bằng Accessibility API (`AXUIElement`)**: hoạt động mọi ứng dụng macOS, hỗ trợ đa màn hình (Multi-Monitor) và hiệu ứng animation mượt.
 - **Voice Dictation cục bộ an toàn không kích hoạt nhầm**: Phân xử chặt **Zoom 2 tay vs Đọc giọng nói 1 tay** (`dictation_arm_ms: 350 ms`, `zoom_arbitration_ms: 300 ms`, `dictation_priority_ms: 1000 ms` ưu tiên đọc giọng nói đang chạy > 1 giây trước Zoom tay phụ vô tình), **cổng lọc năng lượng VAD** (`min_duration_s: 0.6s`, `min_rms: 0.01`, `min_voiced_ms: 250 ms`), **chặn chữ ảo im lặng (hallucination blocklist)**, nhật ký 50 sự kiện trong `aerohand vitals`, và **snapshot/khôi phục toàn bộ kiểu clipboard** (delay 0.35s cho Electron/Chromium).
 - **Bảo mật & Hệ sinh thái tự động hóa**: Local HTTP Control API (`127.0.0.1:17420`) bảo vệ bằng `Host` + chặn `Origin` + `X-AeroHand-Token` (`0600`) + giới hạn 64 KiB + whitelist key; `aerohand` CLI; URL Scheme `aerohand://`; Per-App Profiles; phím tắt tùy biến (gồm `Cmd+Shift+N` gắn nhãn âm tính khó); Launch at Login.
-- **Cổng ý định 3D, ML Studio lọc sạch & Triển khai ONNX 4 giai đoạn**: `Heuristic3DPinchClassifier` tích hợp **4 cổng ý định dựa trên dữ liệu** (`approach`, `motion`, `posture`, `grip` — giảm **75% FT** trên `D-dev`); Quality Gate mặc định chế độ **Clean Mode** (lọc khung xấu, tự tách phân đoạn ở khoảng trống > 100 ms, tự lưu nháp `_drafts/`); chuyển đổi kho 3D GestureCtl (`scripts/convert_gesturectl.py` + kiểm tra lệch miền KS `scripts/domain_check.py`); niêm phong held-out 1 lần chạm (`scripts/seal_heldout.py` + `replay_eval.py --heldout` tính **cận trên 95% Poisson UCB** + xuất JSONL chẩn đoán); cân bằng kịch bản `idle` ≤ 15%; và 4 chế độ phân loại an toàn **`heuristic` → `shadow` → `veto` → `onnx`** kiểm duyệt qua `scripts/check_onnx_promotion.py`.
+- **Cổng ý định 3D, ML Studio lọc sạch & Triển khai ONNX 4 giai đoạn**: `Heuristic3DPinchClassifier` tích hợp **4 cổng ý định dựa trên dữ liệu** (`approach`, `motion`, `posture`, `grip` — giảm **75% FT** trên `D-dev`) và đã khóa mốc đóng băng P0 (`v0.5.3-p0-freeze`); Quality Gate mặc định chế độ **Clean Mode** (lọc khung xấu, tự tách phân đoạn ở khoảng trống > 100 ms, tự lưu nháp `_drafts/`); giao thức hướng dẫn **19 bước (mục tiêu 21.000 khung)** đồng bộ ngưỡng **`38 px`**; chuyển đổi kho 3D GestureCtl (`scripts/convert_gesturectl.py` + kiểm tra lệch miền KS `scripts/domain_check.py`); niêm phong held-out 1 lần chạm (`scripts/seal_heldout.py` + `replay_eval.py --heldout` tính **cận trên 95% Poisson UCB** + xuất JSONL chẩn đoán); cân bằng kịch bản `idle` ≤ 15%; xuất ONNX 1 tệp tương thích PyTorch 2.9+ (`dynamo=False`) với độ trễ M1 CPU ONNX đã kiểm chứng (**`0,141 ms` p95** `invariant348` / **`0,293 ms` p95** `airmouse885`, đạt ngưỡng `< 3,0 ms`); và 4 chế độ phân loại an toàn **`heuristic` → `shadow` → `veto` → `onnx`** kiểm duyệt qua `scripts/check_onnx_promotion.py`.
 - **Ổn định 24/7 trên macOS**: MediaPipe **CPU XNNPACK NEON** mặc định (`0` rò rỉ bộ nhớ, ~30 FPS) + `objc.autorelease_pool()` + **watchdog chống kẹt chuột level-triggered**.
 
 ---
@@ -86,14 +88,22 @@ uv run aerohand tracking on                   # Tiếp tục theo dõi
 uv run aerohand settings set cursor.sensitivity 2.4
 uv run aerohand vitals                        # Xem CPU, RAM, độ trễ từng tầng
 uv run aerohand see                           # Chụp ảnh màn hình
+
+# CLI bản địa bằng Rust (~2 ms, không cần khởi chạy Python)
+~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-status
+~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-passive-status
+~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-passive-start data/passive_dev
+~/Desktop/AeroHand.app/Contents/MacOS/AeroHand --fast-passive-scan data/passive_dev
 ```
 Liên kết nhanh cho **Apple Shortcuts / Raycast**:
 `aerohand://open` · `aerohand://tracking/on` · `aerohand://tracking/off` · `aerohand://recenter` · `aerohand://dictation`
 
 ### 4. Chạy chế độ dòng lệnh & kiểm thử
 ```bash
-uv run pytest -q                              # Chạy toàn bộ 81 unit/integration test
-uv run ruff check src tests scripts           # Kiểm tra lint
+uv run pytest -q                              # Chạy toàn bộ 261 unit/integration test (i18n vi/en, cú pháp JS WebView, CLI scripts)
+uv run ruff check src tests scripts           # Kiểm tra lint Python
+cargo test --locked --manifest-path native/aerohand-launcher/Cargo.toml
+cargo clippy --locked --manifest-path native/aerohand-launcher/Cargo.toml --all-targets -- -D warnings
 uv run python scripts/replay_eval.py --help   # Đánh giá hồi quy & FT/giờ ngoại tuyến
 uv run aerohand run --dry-run --preview       # Chạy thử bằng cửa sổ OpenCV
 ```
@@ -104,13 +114,13 @@ uv run aerohand run --dry-run --preview       # Chạy thử bằng cửa sổ O
 
 AeroHand chạy sẵn ngay bằng **`Heuristic3DPinchClassifier`** (hình học 3D trong `palm_frame` bất biến góc xoay). Để nâng độ chính xác pinch khi nghiêng tay gắt lên ngang các model thương mại:
 
-1. Mở tab **Dữ liệu ML** ngay trong `AeroHand.app`, chọn metadata (góc cổ tay, khoảng cách, ánh sáng), bật **Quay theo kịch bản hướng dẫn** (hoặc nhấn giữ phím `0..6` gắn nhãn trực tiếp), kiểm tra **Quality Gate** rồi bấm **Lưu JSON** (lưu vào `data/sessions/`).
-2. Cài nhóm thư viện huấn luyện và chạy script train Causal 1D-TCN (hỗ trợ so sánh A/B giữa **`invariant348`** và **`airmouse885`**, Focal Loss, Landmark Augmentation, Temperature Scaling và xuất `metrics.json`):
+1. Mở tab **Dữ liệu ML** ngay trong `AeroHand.app`, chọn metadata (góc cổ tay, khoảng cách, ánh sáng), bật **Quay theo kịch bản hướng dẫn 19 bước** (mục tiêu 21.000 khung, hoặc nhấn giữ phím `0..6` gắn nhãn trực tiếp), kiểm tra **Quality Gate** rồi bấm **Lưu JSON** (lưu vào `data/sessions/`). Với âm tính tự nhiên (P2 / P4), dùng **Ghi âm tính thụ động 1 chạm** để lưu vào `data/passive_dev` hoặc `data/passive_heldout`.
+2. Cài nhóm thư viện huấn luyện và chạy script train Causal 1D-TCN (hỗ trợ so sánh A/B giữa **`invariant348`** và **`airmouse885`**, Focal Loss, Landmark Augmentation, Temperature Scaling và xuất `metrics.json` + ONNX 1 tệp với `dynamo=False`):
 ```bash
 uv sync --extra train
 uv run python scripts/train_tcn.py --sessions data/sessions --out-dir models --feature-set invariant348 --loss focal --augment
 ```
-3. Mở tab **Dữ liệu ML** trong app → bật **Shadow Mode** để theo dõi độ lệch A/B trên `aerohand vitals`, sau đó chuyển **Bộ phân loại Pinch** sang **`ONNX 1D-TCN`** (tự động fallback về Heuristic 3D nếu p95 > 8 ms hoặc có lỗi liên tiếp).
+3. Mở tab **Dữ liệu ML** trong app → bật **Shadow Mode** để theo dõi độ lệch A/B trên `aerohand vitals`, thẩm định bằng `scripts/check_onnx_promotion.py --stage veto|onnx` (cùng `replay_eval.py --heldout`), sau đó chuyển **Bộ phân loại Pinch** sang **`Veto Only`** hoặc **`ONNX 1D-TCN`** (tự động fallback về Heuristic 3D nếu p95 > 8 ms hoặc có lỗi liên tiếp).
 
 ---
 

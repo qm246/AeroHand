@@ -370,6 +370,12 @@ def test_airmouse_885_features_and_left_hand_mirror():
     assert np.allclose(f_r, f_l, atol=1e-5)
 
 
+def _loopback_urlopen(req, timeout: float = 5.0):
+    import urllib.request
+
+    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout)
+
+
 def test_ax_tile_rects_i18n_audio_and_local_control_api(tmp_path: Path):
     import json
     import urllib.request
@@ -429,7 +435,7 @@ def test_ax_tile_rects_i18n_audio_and_local_control_api(tmp_path: Path):
             headers={"X-AeroHand-Token": tok},
             method="GET",
         )
-        with urllib.request.urlopen(req_get, timeout=3) as resp:
+        with _loopback_urlopen(req_get, timeout=3) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         assert body["ok"] is True and body["tracking"] is True
 
@@ -439,7 +445,7 @@ def test_ax_tile_rects_i18n_audio_and_local_control_api(tmp_path: Path):
             headers={"Content-Type": "application/json", "X-AeroHand-Token": tok},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=3) as resp:
+        with _loopback_urlopen(req, timeout=3) as resp:
             body2 = json.loads(resp.read().decode("utf-8"))
         assert body2["enabled"] is False
         assert state["tracking"] is False
@@ -7287,7 +7293,7 @@ def test_passive_record_runtime_forces_dry_run_and_api_mark_endpoint(tmp_path: P
             headers={"Content-Type": "application/json", "X-AeroHand-Token": tok},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with _loopback_urlopen(req, timeout=5) as resp:
             assert resp.status == 200
             body = json.loads(resp.read().decode("utf-8"))
         assert body["ok"] is True
@@ -7523,7 +7529,7 @@ def test_api_mode_refuses_disabling_dry_run_during_passive_record(tmp_path: Path
             method="POST",
         )
         with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(req, timeout=5)
+            _loopback_urlopen(req, timeout=5)
         assert exc_info.value.code == 409
         assert rt.dry_run is True
         assert rt.input_ctl.dry_run is True
@@ -8176,7 +8182,7 @@ def test_control_api_passive_endpoints_and_path_validation(tmp_path: Path):
             if data is not None:
                 hdrs["Content-Type"] = "application/json"
             r = urllib.request.Request(base + path, data=data, headers=hdrs, method=method)
-            with urllib.request.urlopen(r, timeout=3) as resp:
+            with _loopback_urlopen(r, timeout=3) as resp:
                 return resp.status, _json.loads(resp.read().decode("utf-8"))
 
         # Reject path traversal and absolute paths
@@ -8253,3 +8259,33 @@ def test_p3_p4_ml_scripts_cli_help_and_import_health():
             check=False,
         )
         assert res.returncode == 0, f"{name} --help failed:\n{res.stderr}"
+
+
+def test_cli_api_request_bypasses_http_proxy(tmp_path: Path, monkeypatch):
+    """CLI `_api_request` must bypass system/env HTTP proxies so localhost tokens are never leaked."""
+    from aerohand.__main__ import _api_request
+    from aerohand.platform.control_api import LocalControlAPIServer
+
+    srv = LocalControlAPIServer(
+        host="127.0.0.1",
+        port=0,
+        get_status=lambda: {"ok": True, "tracking": True},
+        get_vitals=lambda: {},
+        get_config=lambda: load_config(),
+        apply_config=lambda _c: None,
+        set_tracking_enabled=lambda en: en,
+        trigger_recenter=lambda: None,
+        token="secret-loopback-tok",
+        token_path=tmp_path / "tok",
+    )
+    assert srv.start() is True
+    try:
+        monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+        monkeypatch.setenv("http_proxy", "http://127.0.0.1:1")
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        monkeypatch.delenv("no_proxy", raising=False)
+
+        res = _api_request("/api/status", port=srv.bound_port, token="secret-loopback-tok")
+        assert res["ok"] is True and res["tracking"] is True
+    finally:
+        srv.stop()

@@ -62,6 +62,9 @@ def _parse_cli_value(raw: str) -> Any:
         return raw
 
 
+_LOOPBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _api_request(
     path: str,
     *,
@@ -86,7 +89,7 @@ def _api_request(
         headers["X-AeroHand-Token"] = tok
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with _LOOPBACK_OPENER.open(req, timeout=8) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="ignore")
